@@ -130,7 +130,7 @@ public class CaixaLancamentoServiceTest {
     }
 
     @Test
-    public void testR2_SangriaNegativa() { // CE7, limite: logo abaixo de zero (#59)
+    public void testR2_SangriaNegativa() { // CE7, limite: logo abaixo de zero
         CaixaLancamento lanc = new CaixaLancamento("", -0.01, TipoLancamento.SANGRIA, EstiloLancamento.SAIDA, caixa, null);
 
         try {
