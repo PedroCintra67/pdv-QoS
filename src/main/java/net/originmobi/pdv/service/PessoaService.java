@@ -1,9 +1,10 @@
 package net.originmobi.pdv.service;
 
 import java.sql.Date;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +25,12 @@ import net.originmobi.pdv.repository.PessoaRepository;
 
 @Service
 public class PessoaService {
+
+	// LocalDate.parse exige que a entrada inteira siga o formato; SimpleDateFormat.parse ignora o que sobra no fim
+	private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/uuuu")
+			.withResolverStyle(ResolverStyle.STRICT);
+
+	private static final String DATA_INVALIDA = "Data de nascimento inválida, informe no formato dd/mm/aaaa";
 
 	@Autowired
 	private PessoaRepository pessoas;
@@ -59,12 +66,14 @@ public class PessoaService {
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public String cadastrar(Long codpessoa, String nome, String apelido, String cpfcnpj, String data_nascimento,
 			String observacao, Long codendereco, Long codcidade, String rua, String bairro, String numero, String cep,
-			String referencia, Long codfone, String fone, String tipo, RedirectAttributes attributes)
-			throws ParseException {
+			String referencia, Long codfone, String fone, String tipo, RedirectAttributes attributes) {
 
 		if (codpessoa == 0 && pessoas.findByCpfcnpjContaining(cpfcnpj) != null) {
 			throw new RuntimeException("Já existe uma pessoa cadastrada com este CPF/CNPJ, verifique");
 		}
+
+		// valida antes de gravar endereço e telefone
+		Date dataNascimento = converteDataNascimento(data_nascimento);
 
 		// Endereço
 		Optional<Cidade> cidade = cidades.busca(codcidade);
@@ -104,8 +113,6 @@ public class PessoaService {
 		pessoa.setApelido(apelido);
 		pessoa.setCpfcnpj(cpfcnpj);
 
-		SimpleDateFormat formata = new SimpleDateFormat("dd/MM/yyyy");
-		Date dataNascimento = new Date(formata.parse(data_nascimento).getTime());
 		pessoa.setData_nascimento(dataNascimento);
 		pessoa.setObservacao(observacao);
 		pessoa.setData_cadastro(Date.valueOf(dataAtual));
@@ -123,6 +130,16 @@ public class PessoaService {
 		}
 
 		return "Pessoa salva com sucesso";
+	}
+
+	private static Date converteDataNascimento(String dataNascimento) {
+		if (dataNascimento == null)
+			throw new IllegalArgumentException(DATA_INVALIDA);
+		try {
+			return Date.valueOf(LocalDate.parse(dataNascimento, FORMATO_DATA));
+		} catch (DateTimeParseException e) {
+			throw new IllegalArgumentException(DATA_INVALIDA, e);
+		}
 	}
 
 }
