@@ -56,12 +56,12 @@ public class CartaoLancamentoService {
 
 		// verifica se é debito ou crédito e pega os valores corretos do titulo
 		if (titulo.get().getTipo().getSigla().equals(TituloTipo.CARTDEB.toString())) {
-			taxa = titulo.get().getMaquina().getTaxa_debito();
+			taxa = taxaOuZero(titulo.get().getMaquina().getTaxa_debito());
 			dias = titulo.get().getMaquina().getDias_debito();
 			tipo = CartaoTipo.DEBITO;
 
 		} else if (titulo.get().getTipo().getSigla().equals(TituloTipo.CARTCRED.toString())) {
-			taxa = titulo.get().getMaquina().getTaxa_credito();
+			taxa = taxaOuZero(titulo.get().getMaquina().getTaxa_credito());
 			dias = titulo.get().getMaquina().getDias_credito();
 			tipo = CartaoTipo.CREDITO;
 		}
@@ -69,7 +69,7 @@ public class CartaoLancamentoService {
 		vl_taxa = (vl_parcela * taxa) / 100;
 		vl_liq_parcela = vl_parcela - vl_taxa;
 
-		taxa_ante = titulo.get().getMaquina().getTaxa_antecipacao();
+		taxa_ante = taxaOuZero(titulo.get().getMaquina().getTaxa_antecipacao());
 		vl_taxa_ante = (vl_parcela * taxa_ante) / 100;
 		vl_liq_ant = vl_parcela - vl_taxa_ante;
 
@@ -89,6 +89,10 @@ public class CartaoLancamentoService {
 			System.out.println(e);
 		}
 
+	}
+
+	private double taxaOuZero(Double taxa) {
+		return taxa == null ? 0.0 : taxa;
 	}
 
 	public List<CartaoLancamento> listar(CartaoFilter filter) {

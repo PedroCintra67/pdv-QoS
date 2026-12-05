@@ -104,6 +104,4 @@ O escore é a coluna **Mutation Coverage** da sua classe (meta ≥ 80%). Depois 
 
 ## 7. Resultado individual — Pedro / VendaService
 
-O roadmap executado, técnica funcional, métricas JaCoCo/PIT, integração, E2E e pendências do SonarQube estão consolidados em [ROADMAP_ENTREGA2_PEDRO.md](ROADMAP_ENTREGA2_PEDRO.md).
-
-Resultado atual de `VendaService`: 28 testes unitários verdes, 38/38 branches (100%), teste de integração real verde, E2E Selenium verde e 80% de mutation score no PIT.
+Resultado de `VendaService`: 30 testes unitários, 4 de integração MySQL e 4 E2E Selenium aprovados, com 36/36 arestas (100%) e 56/60 mutantes mortos no PIT (93%). Os 3 testes unitários do serviço de cartão também passaram. A inspeção local no SonarQube passou no Quality Gate e reduziu os alertas abertos de `VendaService` de 38 para 1.
