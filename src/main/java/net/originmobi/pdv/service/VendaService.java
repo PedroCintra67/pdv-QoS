@@ -2,12 +2,14 @@ package net.originmobi.pdv.service;
 
 import java.sql.Date;
 import java.sql.Timestamp;
-import java.util.HashMap;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -32,52 +34,47 @@ import net.originmobi.pdv.model.VendaProduto;
 import net.originmobi.pdv.repository.VendaRepository;
 import net.originmobi.pdv.service.cartao.CartaoLancamentoService;
 import net.originmobi.pdv.singleton.Aplicacao;
-import net.originmobi.pdv.utilitarios.DataAtual;
 
 @Service
 public class VendaService {
 
-	@Autowired
-	private VendaRepository vendas;
+	private static final Logger LOGGER = LoggerFactory.getLogger(VendaService.class);
 
-	@Autowired
-	private UsuarioService usuarios;
+	private final VendaRepository vendas;
+	private final UsuarioService usuarios;
+	private final VendaProdutoService vendaProdutos;
+	private final PagamentoTipoService formaPagamentos;
+	private final CaixaService caixas;
+	private final ReceberService receberServ;
+	private final ParcelaService parcelas;
+	private final CaixaLancamentoService lancamentos;
+	private final TituloService tituloService;
+	private final CartaoLancamentoService cartaoLancamento;
+	private final ProdutoService produtos;
 
-	@Autowired
-	private VendaProdutoService vendaProdutos;
-
-	@Autowired
-	private PagamentoTipoService formaPagamentos;
-
-	@Autowired
-	private CaixaService caixas;
-
-	@Autowired
-	private ReceberService receberServ;
-
-	@Autowired
-	private ParcelaService parcelas;
-
-	@Autowired
-	private CaixaLancamentoService lancamentos;
-
-	@Autowired
-	private TituloService tituloService;
-
-	@Autowired
-	private CartaoLancamentoService cartaoLancamento;
-
-	@Autowired
-	private ProdutoService produtos;
-
-	private Timestamp dataHoraAtual = new Timestamp(System.currentTimeMillis());
+	public VendaService(VendaRepository vendas, UsuarioService usuarios, VendaProdutoService vendaProdutos,
+			PagamentoTipoService formaPagamentos, CaixaService caixas, ReceberService receberServ,
+			ParcelaService parcelas, CaixaLancamentoService lancamentos, TituloService tituloService,
+			CartaoLancamentoService cartaoLancamento, ProdutoService produtos) {
+		this.vendas = vendas;
+		this.usuarios = usuarios;
+		this.vendaProdutos = vendaProdutos;
+		this.formaPagamentos = formaPagamentos;
+		this.caixas = caixas;
+		this.receberServ = receberServ;
+		this.parcelas = parcelas;
+		this.lancamentos = lancamentos;
+		this.tituloService = tituloService;
+		this.cartaoLancamento = cartaoLancamento;
+		this.produtos = produtos;
+	}
 
 	public Long abreVenda(Venda venda) {
 		if (venda.getCodigo() == null) {
 			Aplicacao aplicacao = Aplicacao.getInstancia();
 			Usuario usuario = usuarios.buscaUsuario(aplicacao.getUsuarioAtual());
 
-			venda.setData_cadastro(dataHoraAtual);
+			venda.setData_cadastro(Timestamp.from(Instant.now()));
 			venda.setSituacao(VendaSituacao.ABERTA);
 			venda.setUsuario(usuario);
 			venda.setValor_produtos(0.00);
@@ -85,7 +82,7 @@ public class VendaService {
 			try {
 				vendas.save(venda);
 			} catch (Exception e) {
-				e.getStackTrace();
+				LOGGER.warn("Falha ao atualizar os dados da venda", e);
 			}
 
 		} else {
@@ -93,7 +90,7 @@ public class VendaService {
 			try {
 				vendas.updateDadosVenda(venda.getPessoa(), venda.getObservacao(), venda.getCodigo());
 			} catch (Exception e) {
-				e.getStackTrace();
+				LOGGER.warn("Falha ao atualizar os dados da venda", e);
 			}
 
 		}
@@ -122,7 +119,7 @@ public class VendaService {
 			try {
 				vendaProdutos.salvar(vendaProduto);
 			} catch (Exception e) {
-				e.getStackTrace();
+				LOGGER.warn("Falha ao atualizar os itens da venda", e);
 			}
 
 		} else {
@@ -140,7 +137,7 @@ public class VendaService {
 			else
 				return "Venda fechada";
 		} catch (Exception e) {
-			e.getStackTrace();
+			LOGGER.warn("Falha ao atualizar os itens da venda", e);
 		}
 
 		return "ok";
@@ -155,174 +152,112 @@ public class VendaService {
 			String[] vlParcelas, String[] titulos) {
 
 		if (!vendaIsAberta(venda))
-			throw new RuntimeException("venda fechada");
+			throw new IllegalStateException("venda fechada");
 
 		if (vlprodutos <= 0)
-			throw new RuntimeException("Venda sem valor, verifique");
+			throw new IllegalArgumentException("Venda sem valor, verifique");
 
-		DataAtual dataAtual = new DataAtual();
 		PagamentoTipo formaPagamento = formaPagamentos.busca(pagamentotipo);
-
 		String[] formaPagar = formaPagamento.getFormaPagamento().replace("/", " ").split(" ");
-
-		// vlTotal é usado no lancamento
-		Double vlTotal = (vlprodutos + acrescimo) - desconto;
-
-		int qtdVezes = formaPagar.length;
-
+		double total = (vlprodutos + acrescimo) - desconto;
 		int sequencia = 1;
-
-		// crio este MAP para receber todas as formas de pagamento e poder
-		// pesquisar por uma chave que é o tipo da forma, assim posso verificar
-		// se o tipo 00 esta presente.
-		Map<String, String> modeloPagar = new HashMap<>();
-		for (int i = 0; i < formaPagar.length; i++) {
-			modeloPagar.put(formaPagar[i], formaPagar[i]);
-		}
 
 		Venda dadosVenda = vendas.findByCodigoEquals(venda);
 		dadosVenda.setPagamentotipo(formaPagamento);
-
-		// gera um receber
-		Receber receber = new Receber("Recebimento referente a venda " + venda, vlTotal, dadosVenda.getPessoa(),
-				dataAtual.dataAtualTimeStamp(), dadosVenda);
-
+		Receber receber = new Receber("Recebimento referente a venda " + venda, total, dadosVenda.getPessoa(),
+				Timestamp.from(Instant.now()), dadosVenda);
 		try {
 			receberServ.cadastrar(receber);
 		} catch (Exception e) {
-			System.out.println(e);
-			throw new RuntimeException("Erro ao fechar a venda, chame o suporte");
+			throw falhaFechamento(e);
 		}
 
-		Double desc = desconto / vlParcelas.length;
-		Double acre = acrescimo / vlParcelas.length;
+		double descontoParcela = desconto / vlParcelas.length;
+		double acrescimoParcela = acrescimo / vlParcelas.length;
 
-		// verifica a forma de pagamento para realizar o lançamento apropriado
 		for (int i = 0; i < formaPagar.length; i++) {
 			Optional<Titulo> titulo = tituloService.busca(Long.decode(titulos[i]));
-
-			// venda à vista
-			if (formaPagar[i].equals("00")) {
-
-				// no dinheiro
-				if (titulo.get().getTipo().getSigla().equals(TituloTipo.DIN.toString())) {
-					// verifica se o caixa esta aberto para realizar o lançamento no mesmo
-					if (!caixas.caixaIsAberto())
-						throw new RuntimeException("nenhum caixa aberto");
-
-					qtdVezes = avistaDinheiro(vlprodutos, vlParcelas, formaPagar, qtdVezes, i, acre, desc);
-				}
-
-				// se for no cartão de debito ou crédito
-				else if (titulo.get().getTipo().getSigla().equals(TituloTipo.CARTDEB.toString())
-						|| titulo.get().getTipo().getSigla().equals(TituloTipo.CARTCRED.toString())) {
-
-					Double vl_parcela = Double.valueOf(vlParcelas[i]);
-
-					cartaoLancamento.lancamento(vl_parcela, titulo);
-				}
-				else {
-					throw new RuntimeException("Título inválido para venda à vista");
-				}
-
+			if ("00".equals(formaPagar[i])) {
+				lancaParcelaAVista(titulo, vlprodutos, vlParcelas, i, acrescimoParcela, descontoParcela);
 			} else {
-				// venda a prazo
-
 				if (dadosVenda.getPessoa() == null)
-					throw new RuntimeException("Venda sem cliente, verifique");
+					throw new IllegalStateException("Venda sem cliente, verifique");
 
-				// no dinheiro
-				sequencia = aprazo(vlprodutos, vlParcelas, dataAtual, formaPagar, qtdVezes, sequencia, receber, i, acre,
-						desc);
+				lancaParcelaAPrazo(vlParcelas[i], formaPagar[i], sequencia, receber, acrescimoParcela, descontoParcela);
+				sequencia++;
 			}
-
 			try {
-				Double vlFinal = (vlprodutos + acrescimo) - desconto;
-				// realiza o fechamento da venda
-				vendas.fechaVenda(venda, VendaSituacao.FECHADA, vlFinal, desconto, acrescimo,
-						dataAtual.dataAtualTimeStamp(), formaPagamento);
+				vendas.fechaVenda(venda, VendaSituacao.FECHADA, total, desconto, acrescimo,
+						Timestamp.from(Instant.now()), formaPagamento);
 			} catch (Exception e) {
-				System.out.println(e);
-				throw new RuntimeException("Erro ao fechar a venda, chame o suporte");
+				throw falhaFechamento(e);
 			}
-
 		}
-		
-		// Responsável por realizar a movimentação de estoque
-		produtos.movimentaEstoque(venda, EntradaSaida.SAIDA);
 
+		produtos.movimentaEstoque(venda, EntradaSaida.SAIDA);
 		return "Venda finalizada com sucesso";
 	}
 
-	/*
-	 * Responsável por realizar o lançamento quando a parcela da venda é a prazo
-	 * 
-	 */
-	private int aprazo(Double vlprodutos, String[] vlParcelas, DataAtual dataAtual, String[] formaPagar, int qtdVezes,
-			int sequencia, Receber receber, int i, Double acre, Double desc) {
+	private void lancaParcelaAVista(Optional<Titulo> titulo, Double totalProdutos, String[] valores, int indice,
+			double acrescimo, double desconto) {
+		String sigla = titulo.orElseThrow(() -> new IllegalArgumentException("Título inválido para venda à vista"))
+				.getTipo().getSigla();
+		if (TituloTipo.DIN.toString().equals(sigla)) {
+			if (!caixas.caixaIsAberto())
+				throw new IllegalStateException("nenhum caixa aberto");
 
-		if (vlParcelas[i].isEmpty()) {
-			throw new RuntimeException("valor de recebimento invalido");
+			avistaDinheiro(totalProdutos, valores, indice, acrescimo, desconto);
+		} else if (TituloTipo.CARTDEB.toString().equals(sigla) || TituloTipo.CARTCRED.toString().equals(sigla)) {
+			cartaoLancamento.lancamento(Double.valueOf(valores[indice]), titulo);
+		} else {
+			throw new IllegalArgumentException("Título inválido para venda à vista");
 		}
-
-		try {
-			Double valor_parcela = (Double.valueOf(vlParcelas[i]) + acre) - desc;
-			parcelas.gerarParcela(valor_parcela, 0.00, 0.00, 0.0, valor_parcela, receber, 0, sequencia,
-					dataAtual.dataAtualTimeStamp(),
-					Date.valueOf(dataAtual.DataAtualIncrementa(Integer.parseInt(formaPagar[i]))));
-
-		} catch (Exception e) {
-			e.getMessage();
-			throw new RuntimeException();
-		}
-
-		sequencia++;
-		return sequencia;
 	}
 
-	/*
-	 * Responsável por realizar o lançamento quando a parcela da venda é à vista e
-	 * no dinheiro
-	 * 
-	 */
-	private int avistaDinheiro(Double vlprodutos, String[] vlParcelas, String[] formaPagar, int qtdVezes, int i,
-			Double acre, Double desc) {
+	private void lancaParcelaAPrazo(String valor, String dias, int sequencia, Receber receber, double acrescimo,
+			double desconto) {
+		if (valor.isEmpty())
+			throw new IllegalArgumentException("valor de recebimento invalido");
 
-		// decremento ela para usa-la no a prazo, sem a sequencia do a
-		// vista
-		qtdVezes = qtdVezes - 1;
+		try {
+			double valorParcela = (Double.parseDouble(valor) + acrescimo) - desconto;
+			parcelas.gerarParcela(valorParcela, 0.00, 0.00, 0.0, valorParcela, receber, 0, sequencia,
+					Timestamp.from(Instant.now()),
+					Date.valueOf(LocalDate.now(ZoneId.systemDefault()).plusDays(Integer.parseInt(dias))));
+		} catch (Exception e) {
+			throw falhaFechamento(e);
+		}
+	}
 
-		if (vlParcelas[i].isEmpty())
-			throw new RuntimeException("Parcela sem valor, verifique");
+	private void avistaDinheiro(Double totalProdutos, String[] valores, int indice, double acrescimo, double desconto) {
+		if (valores[indice].isEmpty())
+			throw new IllegalArgumentException("Parcela sem valor, verifique");
 
 		Double totalParcelas = 0.0;
+		for (String valor : valores)
+			totalParcelas += Double.parseDouble(valor);
 
-		// pega a soma de todas as parcelas para comparar com o valor recebido
-		for (int aux = 0; aux < vlParcelas.length; aux++)
-			totalParcelas += Double.valueOf(vlParcelas[aux]);
+		if (!totalParcelas.equals(totalProdutos))
+			throw new IllegalArgumentException("Valor das parcelas diferente do valor total de produtos, verifique");
 
-		if (!totalParcelas.equals(vlprodutos))
-			throw new RuntimeException("Valor das parcelas diferente do valor total de produtos, verifique");
-
-		Optional<Caixa> caixa = caixas.caixaAberto();
-
-		Aplicacao aplicacao = Aplicacao.getInstancia();
-		Usuario usuario = usuarios.buscaUsuario(aplicacao.getUsuarioAtual());
-
-		Double valor_parcela = (Double.valueOf(vlParcelas[i]) + acre) - desc;
-		CaixaLancamento lancamento = new CaixaLancamento("Recebimento de venda á vista", valor_parcela,
-				TipoLancamento.RECEBIMENTO, EstiloLancamento.ENTRADA, caixa.get(), usuario);
-
+		Caixa caixa = caixas.caixaAberto().orElseThrow(() -> new IllegalStateException("nenhum caixa aberto"));
+		Usuario usuario = usuarios.buscaUsuario(Aplicacao.getInstancia().getUsuarioAtual());
+		double valorParcela = (Double.parseDouble(valores[indice]) + acrescimo) - desconto;
+		CaixaLancamento lancamento = new CaixaLancamento("Recebimento de venda á vista", valorParcela,
+				TipoLancamento.RECEBIMENTO, EstiloLancamento.ENTRADA, caixa, usuario);
 		try {
 			lancamentos.lancamento(lancamento);
 		} catch (Exception e) {
-			System.out.println(e);
-			throw new RuntimeException("Erro ao fechar a venda, chame o suporte");
+			throw falhaFechamento(e);
 		}
-		return qtdVezes;
 	}
 
-	private Boolean vendaIsAberta(Long codVenda) {
+	private IllegalStateException falhaFechamento(Exception causa) {
+		LOGGER.error("Erro ao fechar a venda", causa);
+		return new IllegalStateException("Erro ao fechar a venda, chame o suporte", causa);
+	}
+
+	private boolean vendaIsAberta(Long codVenda) {
 		Venda venda = vendas.findByCodigoEquals(codVenda);
 		return venda.isAberta();
 	}

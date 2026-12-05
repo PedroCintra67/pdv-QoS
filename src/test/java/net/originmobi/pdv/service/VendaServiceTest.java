@@ -371,6 +371,24 @@ public class VendaServiceTest {
 	}
 
 	@Test
+	public void fechaVendaAVistaSemTituloRejeitaPagamento() {
+		preparaPagamento("00", "DIN");
+		when(tituloService.busca(COD_TITULO)).thenReturn(Optional.empty());
+
+		assertLancaExcecao("Título inválido para venda à vista", () -> fechaVenda(new String[] { "100" }));
+		verifyZeroInteractions(caixas, lancamentos, cartaoLancamento, produtos);
+	}
+
+	@Test
+	public void fechaVendaAVistaSemCaixaNoLancamentoRejeitaPagamento() {
+		preparaPagamentoEmDinheiroComCaixaAberto();
+		when(caixas.caixaAberto()).thenReturn(Optional.empty());
+
+		assertLancaExcecao("nenhum caixa aberto", () -> fechaVenda(new String[] { "100" }));
+		verifyZeroInteractions(lancamentos, produtos);
+	}
+
+	@Test
 	public void fechaVendaAPrazoSemClienteLancaExcecao() {
 		venda.setPessoa(null);
 		preparaPagamento("30", "DIN");

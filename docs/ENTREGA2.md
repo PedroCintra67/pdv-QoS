@@ -116,8 +116,6 @@ O print do "antes" das 5 classes está em [metricas/pit/escore-de-mutacao-antes.
 
 ## 7. Resultado individual — Pedro / VendaService
 
-O roadmap executado, técnica funcional, métricas JaCoCo/PIT, integração, E2E e pendências do SonarQube estão consolidados em [ROADMAP_ENTREGA2_PEDRO.md](ROADMAP_ENTREGA2_PEDRO.md).
-
 Resultado atual de `VendaService`: 28 testes unitários verdes, 38/38 branches (100%), teste de integração real verde, E2E Selenium verde e 80% de mutation score no PIT.
 
 ## 8. Resultado individual — Guilherme / CaixaLancamentoService
