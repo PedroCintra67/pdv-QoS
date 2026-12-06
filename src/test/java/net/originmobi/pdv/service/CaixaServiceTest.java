@@ -3,6 +3,7 @@ package net.originmobi.pdv.service;
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
+import java.lang.reflect.Field;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -30,6 +31,7 @@ import net.originmobi.pdv.model.Caixa;
 import net.originmobi.pdv.model.CaixaLancamento;
 import net.originmobi.pdv.model.Usuario;
 import net.originmobi.pdv.repository.CaixaRepository;
+import net.originmobi.pdv.singleton.Aplicacao;
 
 @RunWith(MockitoJUnitRunner.class)
 public class CaixaServiceTest {
@@ -52,9 +54,13 @@ public class CaixaServiceTest {
 	private final Usuario usuario = new Usuario();
 
 	@Before
-	public void setUp() {
+	public void setUp() throws Exception {
 		// CaixaService pega o usuário logado pelo singleton Aplicacao, que lê o SecurityContextHolder
 		SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("gerente", null));
+		// Aplicacao guarda o primeiro usuário que pediu; outro teste pode ter deixado outro
+		Field instancia = Aplicacao.class.getDeclaredField("aplicacao");
+		instancia.setAccessible(true);
+		instancia.set(null, null);
 		usuario.setSenha(SENHA_CRIPTOGRAFADA);
 	}
 
@@ -82,6 +88,15 @@ public class CaixaServiceTest {
 	}
 
 	// cadastro: validações
+
+	// defeito encontrado por este teste: #125
+	@Test
+	public void cadastroSemTipoLancaExcecao() {
+		Caixa semTipo = caixa(null, 0.0, "");
+
+		assertLancaExcecao("Tipo de caixa é obrigatório", () -> service.cadastro(semTipo));
+		verify(caixas, never()).save(any());
+	}
 
 	@Test
 	public void cadastroDeCaixaComOutroCaixaAbertoLancaExcecao() {
@@ -326,6 +341,28 @@ public class CaixaServiceTest {
 		Caixa banco = caixa(CaixaTipo.BANCO, 0.0, "");
 		banco.setAgencia("1");
 		banco.setConta("");
+
+		assertLancaExcecao("Agência e conta são obrigatórias", () -> service.cadastro(banco));
+		verify(caixas, never()).save(any());
+	}
+
+	// defeito encontrado por este teste: #126
+	@Test
+	public void cadastroDeBancoComAgenciaSemDigitosLancaExcecao() {
+		Caixa banco = caixa(CaixaTipo.BANCO, 0.0, "");
+		banco.setAgencia("-");
+		banco.setConta("2");
+
+		assertLancaExcecao("Agência e conta são obrigatórias", () -> service.cadastro(banco));
+		verify(caixas, never()).save(any());
+	}
+
+	// defeito encontrado por este teste: #126
+	@Test
+	public void cadastroDeBancoComContaSemDigitosLancaExcecao() {
+		Caixa banco = caixa(CaixaTipo.BANCO, 0.0, "");
+		banco.setAgencia("1");
+		banco.setConta("-");
 
 		assertLancaExcecao("Agência e conta são obrigatórias", () -> service.cadastro(banco));
 		verify(caixas, never()).save(any());

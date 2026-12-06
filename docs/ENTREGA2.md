@@ -134,7 +134,7 @@ De modo a melhorar os testes unitários da classe CaixaLancamentoService (e faci
 | R6 | Observação vazia ou nula recebe o texto padrão: "Sangria de caixa" na sangria e "Suprimento de caixa" no suprimento. Nos outros tipos fica vazia. Observação preenchida é mantida | Código | LC02, LC04 |
 | R7 | A data de cadastro é a do momento do lançamento | Código | — |
 | R8 | Erro ao gravar é avisado com "Erro ao realizar lançamento, chame o suporte", guardando o erro original como causa | Código, que já tinha essa mensagem, e a `CaixaService`, que guarda a causa do mesmo jeito | #62 |
-| R9 | `lancamentosDoCaixa` devolve os lançamentos do caixa | Código | — |
+| R9 | `lancamentosDoCaixa` devolve os lançamentos do caixa. Sem caixa, ou com um caixa que não existe, devolve lista vazia | Código, e o `CaixaController`, que passa caixa nulo quando o código da tela não existe | — |
 
 Toda recusa é uma exceção com mensagem, e nada é salvo.
 
@@ -142,7 +142,7 @@ Toda recusa é uma exceção com mensagem, e nada é salvo.
 
 Os testes da `CaixaLancamentoService` foram aprimorados com as técnicas funcionais de classes de equivalência, valores-limite e tabela de decisão. Os números das classes (CE1, CE2...) são os mesmos da legenda e dos comentários de cada teste. Um teste válido cobre o máximo de classes válidas, e cada classe inválida tem um teste só para ela, para um erro não esconder o outro.
 
-Classes de equivalência do método `lancamento`. Estilo e tipo não têm classe inválida, porque o `CaixaController` e os outros services sempre passam um valor do enum.
+Classes de equivalência do método `lancamento`. Tipo não tem classe inválida, porque o `CaixaController` e os outros services sempre passam um valor do enum.
 
 | Condição | Classes válidas | Classes inválidas |
 |---|---|---|
@@ -153,7 +153,13 @@ Classes de equivalência do método `lancamento`. Estilo e tipo não têm classe
 | Tipo | sangria (CE16); suprimento (CE17); outro tipo (CE18) | — |
 | Gravação | sem falha (CE19) | falha ao salvar (CE20) |
 
-O método `lancamentosDoCaixa` só repassa a chamada para o repository e não tem condição, por isso tem um teste só (`testR9_LancamentosDoCaixa`).
+Classes de equivalência do método `lancamentosDoCaixa`.
+
+| Condição | Classes válidas | Classes inválidas |
+|---|---|---|
+| Lançamentos | caixa com lançamentos (CE21); caixa sem lançamentos (CE22); outros caixas com lançamentos no banco, que não podem aparecer (CE23) | sem caixa, que devolve lista vazia (CE24) |
+
+Quem separa os lançamentos de cada caixa é a consulta do repository no banco. Como no teste unitário o repository é um mock, o `testR9_LancamentosDoCaixa` só confere que a lista vem do repository (CE21), e as quatro classes são testadas com o banco nos testes de integração (seção 8.5).
 
 Valores-limite, com o caixa de saldo R$ 100 do `@Before`:
 
@@ -200,8 +206,9 @@ O critério é todas-arestas, medido pelo contador Branches do JaCoCo na `CaixaL
 | Linha de base (A5) | 0/22 (0%) | 2/33 (6,1%) |
 | Fim da Entrega 1 (`fc0c852`) | 22/22 (100%) | 33/33 (100%) |
 | Testes por requisito (#116) | 26/28 (92,9%) | 34/34 (100%) |
+| Correção do SonarQube | 20/20 (100%) | 32/32 (100%) |
 
-Os 2 branches que faltam são o lado falso dos dois ternários da observação padrão. Eles repetem o teste do `if` de fora, então nunca executam.
+No #116, os 2 branches que faltavam eram o lado falso dos dois ternários da observação padrão, que repetiam o teste do `if` de fora e por isso nunca executavam. A correção do SonarQube tirou os ternários, e os mesmos testes passaram a cobrir todos os branches.
 
 ### 8.4. Técnica baseada em defeitos
 
@@ -211,8 +218,57 @@ Escore de mutação do PIT, com os mutadores padrão e sem tirar nenhum mutante 
 |---|---|
 | Fim da Entrega 1 (`fc0c852`) | 19/19 (100%) |
 | Testes por requisito (#116) | 23/23 (100%) |
+| Correção do SonarQube | 19/19 (100%) |
 
 Os mutantes que mudam o limite de uma comparação (`<=` vira `<`, `>` vira `>=`) morrem nos testes de valor-limite: o de `valor <= 0` no `testR2_ValorZero`, o de `observação > 250` no `testR3_Observacao250Caracteres` e o de `valor > saldo` no `testR4_SangriaIgualAoSaldo`.
+
+### 8.5. Testes de integração
+
+A `CaixaLancamentoService` só grava o lançamento pelo `CaixaLancamentoRepository`, e quem atualiza o saldo do caixa é o próprio banco, com o trigger `tr_atualizaValoresCaixa`, que roda a cada lançamento gravado. Como nos testes unitários o repository é um mock, o lançamento nunca chega ao banco e o trigger não roda, por isso os testes de [CaixaLancamentoServiceIntegrationTest](../src/test/java/net/originmobi/pdv/service/CaixaLancamentoServiceIntegrationTest.java) usam o repository e o MySQL de verdade, de modo a conferir se o lançamento gravado pelo service atualiza o saldo do jeito certo. Esses testes seguem a abordagem bottom-up, em que as unidades de baixo (o repository e o banco) são as reais e o próprio teste faz o papel de driver, chamando o service.
+
+Os requisitos e as classes de equivalência são os mesmos dos testes unitários, mas aqui só entram as classes que chegam ao banco, já que as que o service recusa antes de gravar não dependem dele e já foram testadas nos unitários. Pelo mesmo motivo, as classes do `lancamentosDoCaixa` (CE21 a CE24, da seção 8.2) são testadas aqui, porque quem separa os lançamentos de cada caixa é a consulta no banco.
+
+| Teste | Classes | O que confere |
+|---|---|---|
+| `testR5_Suprimento` | CE1, CE4, CE8, CE12, CE17, CE19 | suprimento de R$ 50 num caixa de R$ 100 deixa o saldo em 150 |
+| `testR4_SangriaIgualAoSaldo` | CE13 (limite), CE16 | sangria de R$ 100 deixa o saldo em 0 e fica gravada como -100 |
+| `testR4_SangriaUmCentavoAcimaDoSaldo` | CE14 (limite), CE22 | sangria de R$ 100,01 é recusada, nada é gravado e o saldo continua 100 |
+| `testR4_SuprimentoEmCaixaSemSaldo` | CE12, com saldo nulo | suprimento de R$ 10 num caixa sem saldo deixa o saldo em 10 |
+| `testR3_Observacao250Caracteres` | CE10 (limite) | observação de 250 caracteres é gravada inteira |
+| `testR8_FalhaAoGravar` | CE20 | erro do banco ao gravar vira a mensagem do R8 |
+| `testR1_CaixaFechado` | CE3, CE22 | lançamento em caixa fechado é recusado, nada é gravado e o saldo continua 100 (#56) |
+| `testR9_LancamentosDoCaixa` | CE21, CE23 | com lançamentos em dois caixas, volta só os do caixa pedido |
+| `testR9_SemCaixa` | CE24 | sem caixa, volta lista vazia mesmo com lançamentos no banco |
+
+Para rodar e subir o banco:
+
+```sh
+docker compose run --rm pdv-app mvn test -Dtest=CaixaLancamentoServiceIntegrationTest
+```
+
+Os 9 testes passam. Com a classe da Entrega 1, três falhavam: o do caixa fechado, que era aceito (#56), o do saldo insuficiente, que voltava como mensagem e não como exceção, e o da falha ao gravar, que perdia o erro original.
+
+### 8.6. Testes de sistema (E2E)
+
+Os testes unitários e de integração chamam o service direto, sem passar pela tela. Os testes de [SuprimentoRetiradaE2EIT](../src/test/java/net/originmobi/pdv/e2e/SuprimentoRetiradaE2EIT.java) usam o Selenium para fazer o suprimento e a retirada como o usuário faz, na tela de gerenciar caixa, e conferem o alerta, a tabela de lançamentos e o saldo na tela, além do saldo gravado no banco. Assim entram no teste o JavaScript da tela (a máscara do valor e o recarregamento da tabela e dos saldos), o `CaixaController` e o login.
+
+Cada teste vem de um caso manual da planilha e usa as mesmas classes de equivalência dos testes unitários. Como o teste de sistema é o mais lento, ficaram só os fluxos principais e os dois limites do saldo. A tela é operada por um Page Object (`PaginaGerenciarCaixa`), com as asserções no teste, e todas as esperas são explícitas, sem `Thread.sleep`.
+
+| Teste | Caso manual | Classes | O que confere |
+|---|---|---|---|
+| `testR5_Suprimento` | LC01 | CE1, CE4, CE10, CE12, CE17, CE19 | suprimento de R$ 50 com observação aparece na tabela e deixa o saldo em 150 |
+| `testR4_SangriaIgualAoSaldo` | LC06 | CE8, CE13 (limite), CE16, CE19 | retirada de R$ 100 sem observação aparece como "Sangria de caixa", com -100, e deixa o saldo em 0 |
+| `testR4_SangriaUmCentavoAcimaDoSaldo` | LC05 | CE14 (limite) | retirada de R$ 100,01 mostra "Saldo insuficiente para realizar esta operação", nada é gravado e o saldo continua 100 |
+| `testR1_CaixaFechado` | LC14 | CE3 | com a tela aberta, o caixa é fechado (como em outra aba) e o suprimento mostra "Caixa fechado, não é possível realizar lançamento" (#56) |
+
+Para rodar, subir o banco, a aplicação e o Selenium, esperar a aplicação iniciar e rodar o teste:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d pdv-db selenium pdv-app
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml run --rm --no-deps pdv-app mvn test -Dtest=SuprimentoRetiradaE2EIT
+```
+
+Os 4 testes passam. O caixa de cada teste é criado direto no banco, porque a abertura de caixa já é testada no E2E do Daniel (seção 11), e é apagado no fim.
 
 ## 9. Resultado individual — Bernardo / RecebimentoService
 
@@ -425,3 +481,30 @@ O [PIT após a refatoração](../metricas/pit/NotaFiscalItemService-node7/index.
 A contagem final e a captura Sonar aguardam conferência de Gabriel na sessão autenticada. Os rascunhos de 4.4.2/4.4.3 estão preparados; 4.4.4 depende dessa conferência final.
 
 A análise Sonar da revisão `4a29402` foi submetida em 06/12/2026 com `ANALYSIS SUCCESSFUL` e `BUILD SUCCESS` ([registro](../metricas/sonar/NotaFiscalItemService/analise-node7.txt)). A contagem final e a captura serão conferidas por Gabriel na sessão autenticada. As capturas atualizadas da classe após a refatoração estão em [JaCoCo](../metricas/jacoco/NotaFiscalItemService-node7.png) e [PIT](../metricas/pit/NotaFiscalItemService-node7.png).
+## 11. Resultado individual — Daniel / CaixaService
+
+Resultado atual de `CaixaService`: 45 testes unitários verdes (28 na Entrega 1), 52/52 branches (100%), 89% de mutation score no PIT, 8 testes de integração e 2 E2E verdes, e SonarQube de 22 issues para 1. Defeitos #21, #22, #23, #84, #125 e #126 corrigidos.
+
+Testes: [unitários](../src/test/java/net/originmobi/pdv/service/CaixaServiceTest.java), [integração](../src/test/java/net/originmobi/pdv/service/CaixaServiceIntegrationTest.java) e [E2E](../src/test/java/net/originmobi/pdv/e2e/CaixaAberturaFechamentoE2EIT.java). Técnica funcional na [seção 4.1 do Relatório Geral](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.rhs25j12ut68). Issues do SonarQube em [CaixaService-issues.md](../metricas/sonar/CaixaService/CaixaService-issues.md).
+
+### 11.1. Técnicas estrutural e baseada em defeitos
+
+Branches do JaCoCo (todas-arestas) e Mutation Coverage do PIT, com os mutadores padrão e sem tirar nenhum mutante da conta.
+
+| Momento | Branches | Mutantes mortos |
+|---|---|---|
+| Linha de base (A5) | 0/44 (0%) | — |
+| Fim da Entrega 1 (`fc0c852`) | 41/44 (93,2%) | 47/54 (87%) |
+| Agora | 52/52 (100%) | 58/65 (89%) |
+
+Os branches passaram de 44 para 52 com as validações da correção dos defeitos #22, #23, #84 e #125. Nenhum mutante sobrevive: os 7 não mortos são `NO_COVERAGE`, em métodos que só repassam a chamada ao repository (`listaTodos`, `busca`, `caixaAberto` etc.) e que nenhum teste unitário chama. Com mock, esse teste só conferiria o próprio mock.
+
+### 11.2. Integração e sistema
+
+O teste de integração usa o MySQL do Docker para o que o mock não alcança: o trigger que atualiza o saldo do caixa a cada lançamento, a consulta real de caixa aberto e a senha conferida pelo BCrypt contra o hash do banco. O E2E abre um caixa com R$ 100,00 pela tela, fecha pelo modal de senha e confere a tela e o banco; o segundo teste confere que senha errada não fecha o caixa.
+
+```sh
+docker compose run --rm pdv-app mvn test -Dtest=CaixaServiceIntegrationTest
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d pdv-app selenium
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml run --rm --no-deps pdv-app mvn test -Dtest=CaixaAberturaFechamentoE2EIT
+```

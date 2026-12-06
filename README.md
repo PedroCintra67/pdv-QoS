@@ -22,6 +22,7 @@ Fork de [repo-software-testing-courses/pdv](https://github.com/repo-software-tes
 | Inspeção de NotaFiscalItemService | [análise dos apontamentos e verificação](metricas/sonar/NotaFiscalItemService/NotaFiscalItemService-issues.md) |
 | Issues do SonarQube da CaixaService, antes e depois (guardadas para citar no relatório de inspeção) | [metricas/sonar/CaixaService/CaixaService-issues.md](metricas/sonar/CaixaService/CaixaService-issues.md) |
 | Issues do SonarQube da RecebimentoService, antes e depois | [metricas/sonar/RecebimentoService/RecebimentoService-issues.md](metricas/sonar/RecebimentoService/RecebimentoService-issues.md) |
+| Issues do SonarQube da CaixaLancamentoService, antes e depois | [metricas/sonar/CaixaLancamentoService/CaixaLancamentoService-issues.md](metricas/sonar/CaixaLancamentoService/CaixaLancamentoService-issues.md) |
 
 ## Integrantes
 
