@@ -1,0 +1,11 @@
+SONARQUBE — SUBMISSAO DA ANALISE APOS CORRECOES
+Data: 06/12/2026
+Revisao analisada: 4a29402
+Projeto: net.originmobi:pdv
+Servidor: SonarQube Community Build 26.9.0.129388
+Scanner Maven: 5.8.0.7211, Java 17 com engine Java 21; codigo-fonte configurado como Java 8.
+Configuracao: sonar.scm.disabled=true, como na analise inicial.
+Resultado do scanner: ANALYSIS SUCCESSFUL; BUILD SUCCESS; relatorio enviado.
+Tarefa de processamento: a14eec98-a9ec-4e48-9d20-f7965db096d5
+Painel local: http://localhost:9000/dashboard?id=net.originmobi%3Apdv
+A submissao bem-sucedida nao confirma a contagem final de issues. Gabriel adiou a leitura e a captura para quando estiver em casa, usando a sessao autenticada do Sonar.

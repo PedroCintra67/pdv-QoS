@@ -392,15 +392,36 @@ O PIT conjunto registrou 219/238 mutantes mortos (92%), oito sobreviventes e onz
 
 Os relatórios nativos estão em [JaCoCo antes](../metricas/jacoco/antes/index.html), [JaCoCo depois](../metricas/jacoco/depois/index.html) e [PIT depois](../metricas/pit/grupo-depois/index.html). O relatório JaCoCo foi gerado pelo próprio plugin, com filtro das cinco classes e os dados das execuções da seção 10.6. O filtro apenas seleciona as classes exibidas; os contadores de cada classe permanecem iguais aos da análise completa. As classes ficam em dois pacotes, por isso as capturas podem ser separadas assim:
 
-| Página nativa para capturar | Nome do PNG a salvar |
+| Página nativa para capturar | Captura PNG |
 |---|---|
-| [JaCoCo antes: quatro serviços](../metricas/jacoco/antes/net.originmobi.pdv.service/index.html) | `metricas/jacoco/grupo-antes-servicos.png` |
-| [JaCoCo antes: itens de nota](../metricas/jacoco/antes/net.originmobi.pdv.service.notafiscal/index.html) | `metricas/jacoco/grupo-antes-notafiscal.png` |
-| [JaCoCo depois: quatro serviços](../metricas/jacoco/depois/net.originmobi.pdv.service/index.html) | `metricas/jacoco/grupo-depois-servicos.png` |
-| [JaCoCo depois: itens de nota](../metricas/jacoco/depois/net.originmobi.pdv.service.notafiscal/index.html) | `metricas/jacoco/grupo-depois-notafiscal.png` |
-| [PIT depois: quatro serviços](../metricas/pit/grupo-depois/net.originmobi.pdv.service/index.html) | `metricas/pit/escore-de-mutacao-depois-servicos.png` |
-| [PIT depois: itens de nota](../metricas/pit/grupo-depois/net.originmobi.pdv.service.notafiscal/index.html) | `metricas/pit/escore-de-mutacao-depois-notafiscal.png` |
+| [JaCoCo antes: quatro serviços](../metricas/jacoco/antes/net.originmobi.pdv.service/index.html) | [PNG](../metricas/jacoco/grupo-antes-servicos.png) |
+| [JaCoCo antes: itens de nota](../metricas/jacoco/antes/net.originmobi.pdv.service.notafiscal/index.html) | [PNG](../metricas/jacoco/grupo-antes-notafiscal.png) |
+| [JaCoCo depois: quatro serviços](../metricas/jacoco/depois/net.originmobi.pdv.service/index.html) | [PNG](../metricas/jacoco/grupo-depois-servicos.png) |
+| [JaCoCo depois: itens de nota](../metricas/jacoco/depois/net.originmobi.pdv.service.notafiscal/index.html) | [PNG](../metricas/jacoco/grupo-depois-notafiscal.png) |
+| [PIT depois: quatro serviços](../metricas/pit/grupo-depois/net.originmobi.pdv.service/index.html) | [PNG](../metricas/pit/escore-de-mutacao-depois-servicos.png) |
+| [PIT depois: itens de nota](../metricas/pit/grupo-depois/net.originmobi.pdv.service.notafiscal/index.html) | [PNG](../metricas/pit/escore-de-mutacao-depois-notafiscal.png) |
 
-A [captura PIT antes](../metricas/pit/escore-de-mutacao-antes.png) já reúne as cinco classes, em dois pacotes. Os nomes da tabela identificam as capturas a produzir; os HTMLs nativos já estão preservados no repositório.
+A [captura PIT antes](../metricas/pit/escore-de-mutacao-antes.png) já reúne as cinco classes, em dois pacotes. As seis capturas da tabela foram obtidas no navegador a partir dos HTMLs nativos e estão preservadas no repositório. Elas representam a comparação dos commits indicada na seção 10.6.
 
-Para a consolidação da parte de Gabriel, usar as seções 10.1–10.6: requisitos e decisões, 46 testes unitários aprovados, cobertura de 58/58 branches, PIT de 41/48 e cinco testes de integração aprovados. A análise/finalização da inspeção Sonar, o registro de defeitos confirmados em issues e o E2E de cadastro/edição de produtos continuam como próximas etapas. O relatório geral deve resumir esses resultados e apontar para os documentos detalhados. Esta branch contém os artefatos em andamento; a entrega final deve incorporar os resultados na branch principal.
+Para a consolidação da parte de Gabriel, usar as seções 10.1–10.6: requisitos e decisões, os CT01–CT46 e os três testes adicionais de remoção, além das medições posteriores à refatoração da seção 10.8 (49 testes unitários, 52/52 branches e PIT de 42/43) e cinco testes de integração aprovados. A análise/finalização da inspeção Sonar, o registro de defeitos confirmados em issues e o E2E de cadastro/edição de produtos continuam como próximas etapas. O relatório geral deve resumir esses resultados e apontar para os documentos detalhados. Esta branch contém os artefatos em andamento; a entrega final deve incorporar os resultados na branch principal.
+
+### 10.8. Correções da inspeção (node 7)
+
+No commit `4a29402`, as cinco dependências de `NotaFiscalItemService` passaram a vir pelo construtor. Os acessos repetidos a Optional foram substituídos por `orElseThrow` e variáveis locais. Foram usadas exceções específicas, preservando as mensagens existentes e a causa das falhas de persistência, e SLF4J substituiu as impressões no console. A busca do item, a soma com detecção de overflow e a seleção tributária foram separadas em métodos menores. A validação tributária deixou de contar regras em dois laços e passou a verificar a presença do tipo esperado.
+
+Os CT01–CT46 foram mantidos. Três testes de regressão foram acrescentados para `remove`: exclusão seguida de atualização dos totais, preservação da causa quando a exclusão falha e mensagem para nota inexistente. A política de preço atual sobre toda a linha e a última regra compatível permanecem.
+
+| Verificação após a refatoração | Resultado |
+|---|---|
+| Testes unitários de NotaFiscalItemService | 49 aprovados |
+| Regressão `*ServiceTest` | 193 aprovados |
+| Integração de itens de nota fiscal | 5 aprovados |
+| Execução conjunta | 198 testes, 0 falhas, 0 erros e 0 ignorados |
+| JaCoCo da classe (execução conjunta) | 52/52 branches (100%); 410/415 instruções; 87/88 linhas |
+| PIT da classe | 42/43 mortos (98%); Test Strength 42/42 (100%) |
+
+O [PIT após a refatoração](../metricas/pit/NotaFiscalItemService-node7/index.html) tem um mutante `NO_COVERAGE` em `buscaItensNota`, sem sobreviventes. Os [registros dos testes](../metricas/sonar/NotaFiscalItemService/verificacao-node7/) preservam a execução. As capturas e medições conjuntas da seção 10.6 continuam identificadas com o commit `20ad85f`; não representam as alterações posteriores do node 7.
+
+A contagem final e a captura Sonar aguardam conferência de Gabriel na sessão autenticada. Os rascunhos de 4.4.2/4.4.3 estão preparados; 4.4.4 depende dessa conferência final.
+
+A análise Sonar da revisão `4a29402` foi submetida em 06/12/2026 com `ANALYSIS SUCCESSFUL` e `BUILD SUCCESS` ([registro](../metricas/sonar/NotaFiscalItemService/analise-node7.txt)). A contagem final e a captura serão conferidas por Gabriel na sessão autenticada. As capturas atualizadas da classe após a refatoração estão em [JaCoCo](../metricas/jacoco/NotaFiscalItemService-node7.png) e [PIT](../metricas/pit/NotaFiscalItemService-node7.png).

@@ -17,7 +17,9 @@ Fork de [repo-software-testing-courses/pdv](https://github.com/repo-software-tes
 | Bugs reportados | [Issues](https://github.com/drbarros2004/pdv-QoS/issues) |
 | Complexidade ciclomática (PMD) | [metricas/pmd/pmd.txt](metricas/pmd/pmd.txt) |
 | Cobertura JaCoCo das cinco classes, antes e depois | [antes](metricas/jacoco/antes/index.html), [depois](metricas/jacoco/depois/index.html) |
-| Escore de mutação (PIT), antes e depois | [antes](metricas/pit/escore-de-mutacao-antes.png), [depois: cinco classes](metricas/pit/grupo-depois/index.html) |
+| Escore de mutação (PIT), antes e depois | [antes](metricas/pit/escore-de-mutacao-antes.png), [cinco classes: snapshot 20ad85f](metricas/pit/grupo-depois/index.html) |
+| PIT de NotaFiscalItemService após a inspeção | [relatório: revisão 4a29402](metricas/pit/NotaFiscalItemService-node7/index.html) |
+| Inspeção de NotaFiscalItemService | [análise dos apontamentos e verificação](metricas/sonar/NotaFiscalItemService/NotaFiscalItemService-issues.md) |
 | Issues do SonarQube da CaixaService, antes e depois (guardadas para citar no relatório de inspeção) | [metricas/sonar/CaixaService/CaixaService-issues.md](metricas/sonar/CaixaService/CaixaService-issues.md) |
 | Issues do SonarQube da RecebimentoService, antes e depois | [metricas/sonar/RecebimentoService/RecebimentoService-issues.md](metricas/sonar/RecebimentoService/RecebimentoService-issues.md) |
 
