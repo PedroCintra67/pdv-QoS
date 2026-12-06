@@ -40,6 +40,9 @@ public class CaixaService {
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public Long cadastro(Caixa caixa) {
 
+		if (caixa.getTipo() == null)
+			throw new IllegalArgumentException("Tipo de caixa é obrigatório");
+
 		if (caixa.getTipo().equals(CaixaTipo.CAIXA) && caixaIsAberto())
 			throw new IllegalStateException("Existe caixa de dias anteriores em aberto, favor verifique");
 
@@ -103,12 +106,15 @@ public class CaixaService {
 
 	// valida e remove a máscara de agência e conta
 	private static void validaELimpaAgenciaEConta(Caixa banco) {
-		if (banco.getAgencia() == null || banco.getAgencia().isEmpty()
-				|| banco.getConta() == null || banco.getConta().isEmpty())
+		if (banco.getAgencia() == null || banco.getConta() == null)
 			throw new IllegalArgumentException("Agência e conta são obrigatórias");
 
+		// remove a máscara antes de validar, para recusar valores sem nenhum dígito
 		banco.setAgencia(banco.getAgencia().replaceAll("\\D", ""));
 		banco.setConta(banco.getConta().replaceAll("\\D", ""));
+
+		if (banco.getAgencia().isEmpty() || banco.getConta().isEmpty())
+			throw new IllegalArgumentException("Agência e conta são obrigatórias");
 	}
 
 	private static String observacaoAbertura(CaixaTipo tipo) {

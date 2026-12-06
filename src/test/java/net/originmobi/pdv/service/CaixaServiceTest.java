@@ -83,6 +83,15 @@ public class CaixaServiceTest {
 
 	// cadastro: validações
 
+	// defeito encontrado por este teste: #125
+	@Test
+	public void cadastroSemTipoLancaExcecao() {
+		Caixa semTipo = caixa(null, 0.0, "");
+
+		assertLancaExcecao("Tipo de caixa é obrigatório", () -> service.cadastro(semTipo));
+		verify(caixas, never()).save(any());
+	}
+
 	@Test
 	public void cadastroDeCaixaComOutroCaixaAbertoLancaExcecao() {
 		Caixa caixa = caixa(CaixaTipo.CAIXA, 10.0, "");
@@ -326,6 +335,28 @@ public class CaixaServiceTest {
 		Caixa banco = caixa(CaixaTipo.BANCO, 0.0, "");
 		banco.setAgencia("1");
 		banco.setConta("");
+
+		assertLancaExcecao("Agência e conta são obrigatórias", () -> service.cadastro(banco));
+		verify(caixas, never()).save(any());
+	}
+
+	// defeito encontrado por este teste: #126
+	@Test
+	public void cadastroDeBancoComAgenciaSemDigitosLancaExcecao() {
+		Caixa banco = caixa(CaixaTipo.BANCO, 0.0, "");
+		banco.setAgencia("-");
+		banco.setConta("2");
+
+		assertLancaExcecao("Agência e conta são obrigatórias", () -> service.cadastro(banco));
+		verify(caixas, never()).save(any());
+	}
+
+	// defeito encontrado por este teste: #126
+	@Test
+	public void cadastroDeBancoComContaSemDigitosLancaExcecao() {
+		Caixa banco = caixa(CaixaTipo.BANCO, 0.0, "");
+		banco.setAgencia("1");
+		banco.setConta("-");
 
 		assertLancaExcecao("Agência e conta são obrigatórias", () -> service.cadastro(banco));
 		verify(caixas, never()).save(any());

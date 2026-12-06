@@ -327,7 +327,7 @@ O valor recebido e o saldo de cada parcela são arredondados em centavos antes d
 
 ## 10. Resultado individual — Daniel / CaixaService
 
-Resultado atual de `CaixaService`: 42 testes unitários verdes (28 na Entrega 1), 50/50 branches (100%), 89% de mutation score no PIT, 8 testes de integração e 2 E2E verdes, e SonarQube de 22 issues para 1. Defeitos #21, #22, #23 e #84 corrigidos.
+Resultado atual de `CaixaService`: 45 testes unitários verdes (28 na Entrega 1), 52/52 branches (100%), 89% de mutation score no PIT, 8 testes de integração e 2 E2E verdes, e SonarQube de 22 issues para 1. Defeitos #21, #22, #23, #84, #125 e #126 corrigidos.
 
 Testes: [unitários](../src/test/java/net/originmobi/pdv/service/CaixaServiceTest.java), [integração](../src/test/java/net/originmobi/pdv/service/CaixaServiceIntegrationTest.java) e [E2E](../src/test/java/net/originmobi/pdv/e2e/CaixaAberturaFechamentoE2EIT.java). Técnica funcional na [seção 4.1 do Relatório Geral](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.rhs25j12ut68). Issues do SonarQube em [CaixaService-issues.md](../metricas/sonar/CaixaService/CaixaService-issues.md).
 
@@ -339,9 +339,9 @@ Branches do JaCoCo (todas-arestas) e Mutation Coverage do PIT, com os mutadores 
 |---|---|---|
 | Linha de base (A5) | 0/44 (0%) | — |
 | Fim da Entrega 1 (`fc0c852`) | 41/44 (93,2%) | 47/54 (87%) |
-| Agora | 50/50 (100%) | 57/64 (89%) |
+| Agora | 52/52 (100%) | 58/65 (89%) |
 
-Os branches passaram de 44 para 50 com as validações da correção dos defeitos #22, #23 e #84. Nenhum mutante sobrevive: os 7 não mortos são `NO_COVERAGE`, em métodos que só repassam a chamada ao repository (`listaTodos`, `busca`, `caixaAberto` etc.) e que nenhum teste unitário chama. Com mock, esse teste só conferiria o próprio mock.
+Os branches passaram de 44 para 52 com as validações da correção dos defeitos #22, #23, #84 e #125. Nenhum mutante sobrevive: os 7 não mortos são `NO_COVERAGE`, em métodos que só repassam a chamada ao repository (`listaTodos`, `busca`, `caixaAberto` etc.) e que nenhum teste unitário chama. Com mock, esse teste só conferiria o próprio mock.
 
 ### 10.2. Integração e sistema
 
