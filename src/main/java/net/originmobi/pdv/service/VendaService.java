@@ -1,5 +1,7 @@
 package net.originmobi.pdv.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -159,6 +161,9 @@ public class VendaService {
 
 		PagamentoTipo formaPagamento = formaPagamentos.busca(pagamentotipo);
 		String[] formaPagar = formaPagamento.getFormaPagamento().replace("/", " ").split(" ");
+		if (vlParcelas.length != formaPagar.length || titulos.length != formaPagar.length)
+			throw new IllegalArgumentException("Quantidade de parcelas ou títulos incompatível com a forma de pagamento");
+
 		double total = (vlprodutos + acrescimo) - desconto;
 		int sequencia = 1;
 
@@ -186,12 +191,13 @@ public class VendaService {
 				lancaParcelaAPrazo(vlParcelas[i], formaPagar[i], sequencia, receber, acrescimoParcela, descontoParcela);
 				sequencia++;
 			}
-			try {
-				vendas.fechaVenda(venda, VendaSituacao.FECHADA, total, desconto, acrescimo,
-						Timestamp.from(Instant.now()), formaPagamento);
-			} catch (Exception e) {
-				throw falhaFechamento(e);
-			}
+		}
+
+		try {
+			vendas.fechaVenda(venda, VendaSituacao.FECHADA, total, desconto, acrescimo,
+					Timestamp.from(Instant.now()), formaPagamento);
+		} catch (Exception e) {
+			throw falhaFechamento(e);
 		}
 
 		produtos.movimentaEstoque(venda, EntradaSaida.SAIDA);
@@ -233,11 +239,12 @@ public class VendaService {
 		if (valores[indice].isEmpty())
 			throw new IllegalArgumentException("Parcela sem valor, verifique");
 
-		Double totalParcelas = 0.0;
+		BigDecimal totalParcelas = BigDecimal.ZERO;
 		for (String valor : valores)
-			totalParcelas += Double.parseDouble(valor);
+			totalParcelas = totalParcelas.add(new BigDecimal(valor));
 
-		if (!totalParcelas.equals(totalProdutos))
+		if (totalParcelas.setScale(2, RoundingMode.HALF_UP)
+				.compareTo(BigDecimal.valueOf(totalProdutos).setScale(2, RoundingMode.HALF_UP)) != 0)
 			throw new IllegalArgumentException("Valor das parcelas diferente do valor total de produtos, verifique");
 
 		Caixa caixa = caixas.caixaAberto().orElseThrow(() -> new IllegalStateException("nenhum caixa aberto"));
