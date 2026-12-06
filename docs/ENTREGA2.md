@@ -329,4 +329,16 @@ Foram mantidas duas políticas existentes: usar o preço atual do produto em tod
 
 ### 10.3. Técnica estrutural
 
-Em 06/12/2026, Gabriel informou 93% de cobertura de instruções e 100% de branches no JaCoCo para `NotaFiscalItemService`. A meta de pelo menos 80% de branches foi atingida na medição informada. `remove` e `buscaItensNota` permanecem sem testes neste conjunto, o que causou a cobertura de 93% das instruções, já que os métodos testados ficaram com 100% de cobertura de instrução, enquanto os não testados, com 0%, claro. Os contadores absolutos e o relatório ainda não foram conferidos nesta revisão. A medição do PIT está pendente.
+Em 06/12/2026, o relatório do JaCoCo para `NotaFiscalItemService` registrou 490/525 instruções cobertas (93%) e 58/58 branches (100%), atingindo a meta de pelo menos 80% de branches. `remove` e `buscaItensNota` permanecem sem testes neste conjunto, com 0% de instruções; os demais métodos ficaram com 100% de instruções.
+
+### 10.4. Técnica baseada em defeitos
+
+Medição em 06/12/2026 com PIT 1.15.8, para `NotaFiscalItemService` e `NotaFiscalItemServiceTest`. O [relatório preservado](../metricas/pit/NotaFiscalItemService/index.html) e os [detalhes das mutações](../metricas/pit/NotaFiscalItemService/net.originmobi.pdv.service.notafiscal/NotaFiscalItemService.java.html) registram:
+
+| Medida | Resultado |
+|---|---|
+| Cobertura de linhas | 84/94 (89%) |
+| Mutation Coverage | 41/48 (85%) |
+| Test Strength | 41/44 (93%) |
+
+Foram mortos 41 dos 48 mutantes, atingindo a meta de pelo menos 80% de escore de mutação. Dos sete restantes, quatro ficaram sem cobertura: três em `remove` e um em `buscaItensNota`. Os três sobreviventes removem o `println` no tratamento de falha de gravação (linha 122) ou substituem `aux + 1` por `aux - 1` na validação tributária (linhas 178 e 187). A impressão não é verificada pela suíte; nas duas contagens, o sinal muda, mas a decisão usa apenas `aux == 0`, preservando a distinção entre nenhuma regra e pelo menos uma regra. Todos os 48 mutantes foram mantidos no resultado.
