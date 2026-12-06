@@ -246,6 +246,28 @@ docker compose run --rm pdv-app mvn test -Dtest=CaixaLancamentoServiceIntegratio
 
 Os 9 testes passam. Com a classe da Entrega 1, três falhavam: o do caixa fechado, que era aceito (#56), o do saldo insuficiente, que voltava como mensagem e não como exceção, e o da falha ao gravar, que perdia o erro original.
 
+### 8.6. Testes de sistema (E2E)
+
+Os testes unitários e de integração chamam o service direto, sem passar pela tela. Os testes de [SuprimentoRetiradaE2EIT](../src/test/java/net/originmobi/pdv/e2e/SuprimentoRetiradaE2EIT.java) usam o Selenium para fazer o suprimento e a retirada como o usuário faz, na tela de gerenciar caixa, e conferem o alerta, a tabela de lançamentos e o saldo na tela, além do saldo gravado no banco. Assim entram no teste o JavaScript da tela (a máscara do valor e o recarregamento da tabela e dos saldos), o `CaixaController` e o login.
+
+Cada teste vem de um caso manual da planilha e usa as mesmas classes de equivalência dos testes unitários. Como o teste de sistema é o mais lento, ficaram só os fluxos principais e os dois limites do saldo. A tela é operada por um Page Object (`PaginaGerenciarCaixa`), com as asserções no teste, e todas as esperas são explícitas, sem `Thread.sleep`.
+
+| Teste | Caso manual | Classes | O que confere |
+|---|---|---|---|
+| `testR5_Suprimento` | LC01 | CE1, CE4, CE10, CE12, CE17 | suprimento de R$ 50 com observação aparece na tabela e deixa o saldo em 150 |
+| `testR4_SangriaIgualAoSaldo` | LC06 | CE8, CE13 (limite), CE16 | retirada de R$ 100 sem observação aparece como "Sangria de caixa", com -100, e deixa o saldo em 0 |
+| `testR4_SangriaUmCentavoAcimaDoSaldo` | LC05 | CE14 (limite) | retirada de R$ 100,01 mostra "Saldo insuficiente para realizar esta operação", nada é gravado e o saldo continua 100 |
+| `testR1_CaixaFechado` | LC14 | CE3 | com a tela aberta, o caixa é fechado (como em outra aba) e o suprimento mostra "Caixa fechado, não é possível realizar lançamento" (#56) |
+
+Para rodar, subir o banco, a aplicação e o Selenium, esperar a aplicação iniciar e rodar o teste:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d pdv-db selenium pdv-app
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml run --rm --no-deps pdv-app mvn test -Dtest=SuprimentoRetiradaE2EIT
+```
+
+Os 4 testes passam. O caixa de cada teste é criado direto no banco, porque a abertura de caixa já é testada no E2E do Daniel (seção 10), e é apagado no fim.
+
 ## 9. Resultado individual — Bernardo / RecebimentoService
 
 Resultado atual de `RecebimentoService`: 43 testes unitários verdes, 34/34 branches (100%), 7 testes de integração verdes, 2 E2E Selenium verdes, 98% de mutation score no PIT e SonarQube de 33 issues para 0. Defeitos #13, #14, #27, #102, #103 e #104 corrigidos.
