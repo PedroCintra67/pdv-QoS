@@ -239,6 +239,84 @@ public class VendaServiceTest {
 	}
 
 	@Test
+	public void fechaVendaRejeitaUmCentavoNegativo() {
+		assertLancaExcecao("Venda sem valor, verifique",
+				() -> service.fechaVenda(COD_VENDA, COD_PAGAMENTO, -0.01, 0.0, 0.0,
+						new String[] { "-0.01" }, new String[] { COD_TITULO.toString() }));
+		verifyZeroInteractions(formaPagamentos, receberServ, produtos);
+	}
+
+	@Test
+	public void fechaVendaAceitaUmCentavoAPrazo() {
+		preparaPagamento("30", "DIN");
+		service.fechaVenda(COD_VENDA, COD_PAGAMENTO, 0.01, 0.0, 0.0,
+				new String[] { "0.01" }, new String[] { COD_TITULO.toString() });
+		verify(parcelas).gerarParcela(eq(0.01), eq(0.0), eq(0.0), eq(0.0), eq(0.01), any(Receber.class),
+				eq(0), eq(1), any(Timestamp.class), any(Date.class));
+		verificaFechamento(0.01, 0.0, 0.0);
+	}
+
+	@Test
+	public void fechaVendaRejeitaQuantidadeDeParcelasIncompativel() {
+		preparaPagamento("30/60", "DIN");
+		assertLancaExcecao("Quantidade de parcelas ou títulos incompatível com a forma de pagamento",
+				() -> service.fechaVenda(COD_VENDA, COD_PAGAMENTO, 100.0, 0.0, 0.0,
+						new String[] { "100" }, new String[] { COD_TITULO.toString(), COD_TITULO.toString() }));
+		verifyZeroInteractions(receberServ, parcelas, produtos);
+	}
+
+	@Test
+	public void fechaVendaRejeitaQuantidadeDeTitulosIncompativel() {
+		preparaPagamento("30/60", "DIN");
+		assertLancaExcecao("Quantidade de parcelas ou títulos incompatível com a forma de pagamento",
+				() -> service.fechaVenda(COD_VENDA, COD_PAGAMENTO, 100.0, 0.0, 0.0,
+						new String[] { "50", "50" }, new String[] { COD_TITULO.toString() }));
+		verifyZeroInteractions(receberServ, parcelas, produtos);
+	}
+
+	@Test
+	public void fechaVendaMistaComSomaDecimalExataEmCentavos() {
+		preparaPagamento("00/30", "DIN");
+		when(caixas.caixaIsAberto()).thenReturn(true);
+		when(caixas.caixaAberto()).thenReturn(Optional.of(new Caixa()));
+		when(usuarios.buscaUsuario("operador")).thenReturn(new Usuario());
+
+		service.fechaVenda(COD_VENDA, COD_PAGAMENTO, 0.30, 0.0, 0.0,
+				new String[] { "0.10", "0.20" }, new String[] { COD_TITULO.toString(), COD_TITULO.toString() });
+
+		ArgumentCaptor<CaixaLancamento> captor = ArgumentCaptor.forClass(CaixaLancamento.class);
+		verify(lancamentos).lancamento(captor.capture());
+		assertEquals(0.10, captor.getValue().getValor(), 0.0);
+		verify(parcelas).gerarParcela(eq(0.20), eq(0.0), eq(0.0), eq(0.0), eq(0.20), any(Receber.class),
+				eq(0), eq(1), any(Timestamp.class), any(Date.class));
+		verificaFechamento(0.30, 0.0, 0.0);
+	}
+
+	@Test
+	public void fechaVendaComFalhaAoGerarParcelaNaoFechaNemBaixaEstoque() {
+		preparaPagamento("30", "DIN");
+		doThrow(new IllegalStateException("falha ao persistir parcela")).when(parcelas)
+				.gerarParcela(anyDouble(), anyDouble(), anyDouble(), anyDouble(), anyDouble(), any(Receber.class),
+						anyInt(), anyInt(), any(Timestamp.class), any(Date.class));
+		assertLancaExcecao("Erro ao fechar a venda, chame o suporte", () -> fechaVenda(new String[] { "100" }));
+		verify(vendas, never()).fechaVenda(anyLong(), any(), anyDouble(), anyDouble(), anyDouble(), any(), any());
+		verifyZeroInteractions(produtos);
+	}
+
+	@Test
+	public void fechaVendaAPrazoRateiaAjustesEmDuasParcelas() {
+		preparaPagamento("30/60", "DIN");
+		service.fechaVenda(COD_VENDA, COD_PAGAMENTO, 100.0, 10.0, 20.0,
+				new String[] { "40", "60" }, new String[] { COD_TITULO.toString(), COD_TITULO.toString() });
+
+		verify(parcelas).gerarParcela(eq(45.0), eq(0.0), eq(0.0), eq(0.0), eq(45.0), any(Receber.class),
+				eq(0), eq(1), any(Timestamp.class), any(Date.class));
+		verify(parcelas).gerarParcela(eq(65.0), eq(0.0), eq(0.0), eq(0.0), eq(65.0), any(Receber.class),
+				eq(0), eq(2), any(Timestamp.class), any(Date.class));
+		verificaFechamento(110.0, 10.0, 20.0);
+	}
+
+	@Test
 	public void fechaVendaComFalhaAoCriarReceberLancaExcecao() {
 		preparaPagamento("00", "CARTDEB");
 		doThrow(new RuntimeException("banco indisponivel")).when(receberServ).cadastrar(any(Receber.class));
