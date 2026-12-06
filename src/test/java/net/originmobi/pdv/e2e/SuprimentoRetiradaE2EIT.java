@@ -25,7 +25,7 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 // Teste de sistema (E2E) do suprimento e da retirada pela tela de gerenciar caixa, com Selenium. Mais detalhes em docs/ENTREGA2.md, seção 8.6.
-// Os nomes (R1 a R5) e as classes de equivalência (CE) são os mesmos de CaixaLancamentoServiceTest, e cada teste vem de um caso manual (LC) da planilha.
+// Os nomes (R1, R4 e R5) e as classes de equivalência (CE) são os mesmos de CaixaLancamentoServiceTest, e cada teste vem de um caso manual (LC) da planilha.
 // Cada teste abre um navegador novo, cria pelo banco um caixa aberto com R$ 100 de saldo e apaga tudo no fim.
 
 public class SuprimentoRetiradaE2EIT {
@@ -81,7 +81,7 @@ public class SuprimentoRetiradaE2EIT {
     }
 
     @Test
-    public void testR5_Suprimento() throws Exception { // LC01; CE1, CE4, CE10, CE12, CE17: o suprimento aparece na tabela e soma no saldo
+    public void testR5_Suprimento() throws Exception { // LC01; CE1, CE4, CE10, CE12, CE17, CE19: o suprimento aparece na tabela e soma no saldo
         String obtido = pagina.fazerSuprimento("5000", "Troco do dia");
 
         assertEquals("Lançamento realizado com sucesso", obtido);
@@ -91,7 +91,7 @@ public class SuprimentoRetiradaE2EIT {
     }
 
     @Test
-    public void testR4_SangriaIgualAoSaldo() throws Exception { // LC06; CE8, CE13 (limite), CE16: retirar todo o saldo é aceito, com a observação padrão
+    public void testR4_SangriaIgualAoSaldo() throws Exception { // LC06; CE8, CE13 (limite), CE16, CE19: retirar todo o saldo é aceito, com a observação padrão
         String obtido = pagina.fazerRetirada("10000", "");
 
         assertEquals("Lançamento realizado com sucesso", obtido);
@@ -132,6 +132,7 @@ public class SuprimentoRetiradaE2EIT {
         private static final By VALOR_RETIRADA = By.id("idvl");
         private static final By OBSERVACAO_RETIRADA = By.id("idobs");
         private static final By CONFIRMAR_RETIRADA = By.cssSelector(".btn-Sangria-Sangria");
+        private static final By TABELA = By.cssSelector("#tabLancamentos table");
         private static final By LANCAMENTOS = By.cssSelector("#tabLancamentos tbody tr");
         private static final By SALDO_TOTAL = By.cssSelector("input#valorTotal"); // o label do saldo também tem id valorTotal
 
@@ -160,7 +161,7 @@ public class SuprimentoRetiradaE2EIT {
         // Abre o modal, digita como o usuário (o valor em centavos, pela máscara), confirma e devolve o texto do alerta.
         // Depois do alerta, o JS recarrega a tabela e os saldos: espera os elementos antigos saírem da página.
         private String lancar(By botao, By campoValor, By campoObservacao, By confirmar, String valor, String observacao) {
-            WebElement tabelaAntes = driver.findElement(By.cssSelector("#tabLancamentos table"));
+            WebElement tabelaAntes = driver.findElement(TABELA);
             WebElement saldoAntes = driver.findElement(SALDO_TOTAL);
 
             driver.findElement(botao).click();

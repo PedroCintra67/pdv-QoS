@@ -254,8 +254,8 @@ Cada teste vem de um caso manual da planilha e usa as mesmas classes de equival�
 
 | Teste | Caso manual | Classes | O que confere |
 |---|---|---|---|
-| `testR5_Suprimento` | LC01 | CE1, CE4, CE10, CE12, CE17 | suprimento de R$ 50 com observação aparece na tabela e deixa o saldo em 150 |
-| `testR4_SangriaIgualAoSaldo` | LC06 | CE8, CE13 (limite), CE16 | retirada de R$ 100 sem observação aparece como "Sangria de caixa", com -100, e deixa o saldo em 0 |
+| `testR5_Suprimento` | LC01 | CE1, CE4, CE10, CE12, CE17, CE19 | suprimento de R$ 50 com observação aparece na tabela e deixa o saldo em 150 |
+| `testR4_SangriaIgualAoSaldo` | LC06 | CE8, CE13 (limite), CE16, CE19 | retirada de R$ 100 sem observação aparece como "Sangria de caixa", com -100, e deixa o saldo em 0 |
 | `testR4_SangriaUmCentavoAcimaDoSaldo` | LC05 | CE14 (limite) | retirada de R$ 100,01 mostra "Saldo insuficiente para realizar esta operação", nada é gravado e o saldo continua 100 |
 | `testR1_CaixaFechado` | LC14 | CE3 | com a tela aberta, o caixa é fechado (como em outra aba) e o suprimento mostra "Caixa fechado, não é possível realizar lançamento" (#56) |
 
