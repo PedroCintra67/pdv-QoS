@@ -326,3 +326,7 @@ Os casos foram projetados com classes de equivalência, valores-limite e duas ta
 Os limites são quantidade -1, 0, 1 e 2; preço -0,01, 0,00 e 0,01; e quantidade acumulada M − 1, M e M + 1, com M = 2.147.483.647. Casos de criação, soma, reprecificação e falhas das dependências também são ligados diretamente aos requisitos.
 
 Foram mantidas duas políticas existentes: usar o preço atual do produto em toda a linha (CT38) e selecionar a última regra compatível na lista, sem critério de data (CT35). NCM e CEST são verificados quanto à presença, e a unidade quanto ao preenchimento. Validação por catálogo fiscal e uma nova política de arredondamento ficam fora desta revisão.
+
+### 10.3. Técnica estrutural
+
+Em 06/12/2026, Gabriel informou 93% de cobertura de instruções e 100% de branches no JaCoCo para `NotaFiscalItemService`. A meta de pelo menos 80% de branches foi atingida na medição informada. `remove` e `buscaItensNota` permanecem sem testes neste conjunto, o que causou a cobertura de 93% das instruções, já que os métodos testados ficaram com 100% de cobertura de instrução, enquanto os não testados, com 0%, claro. Os contadores absolutos e o relatório ainda não foram conferidos nesta revisão. A medição do PIT está pendente.
