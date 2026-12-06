@@ -3,6 +3,7 @@ package net.originmobi.pdv.service;
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
+import java.lang.reflect.Field;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -30,6 +31,7 @@ import net.originmobi.pdv.model.Caixa;
 import net.originmobi.pdv.model.CaixaLancamento;
 import net.originmobi.pdv.model.Usuario;
 import net.originmobi.pdv.repository.CaixaRepository;
+import net.originmobi.pdv.singleton.Aplicacao;
 
 @RunWith(MockitoJUnitRunner.class)
 public class CaixaServiceTest {
@@ -52,9 +54,13 @@ public class CaixaServiceTest {
 	private final Usuario usuario = new Usuario();
 
 	@Before
-	public void setUp() {
+	public void setUp() throws Exception {
 		// CaixaService pega o usuário logado pelo singleton Aplicacao, que lê o SecurityContextHolder
 		SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("gerente", null));
+		// Aplicacao guarda o primeiro usuário que pediu; outro teste pode ter deixado outro
+		Field instancia = Aplicacao.class.getDeclaredField("aplicacao");
+		instancia.setAccessible(true);
+		instancia.set(null, null);
 		usuario.setSenha(SENHA_CRIPTOGRAFADA);
 	}
 
