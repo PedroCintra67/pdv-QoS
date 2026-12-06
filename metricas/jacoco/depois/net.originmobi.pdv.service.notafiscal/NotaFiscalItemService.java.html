@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NotaFiscalItemService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pdv</a> &gt; <a href="index.source.html" class="el_package">net.originmobi.pdv.service.notafiscal</a> &gt; <span class="el_source">NotaFiscalItemService.java</span></div><h1>NotaFiscalItemService.java</h1><pre class="source lang-java linenums">package net.originmobi.pdv.service.notafiscal;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import net.originmobi.pdv.enumerado.EntradaSaida;
+import net.originmobi.pdv.enumerado.notafiscal.NotaFiscalTipo;
+import net.originmobi.pdv.enumerado.produto.ProdutoSubstTributaria;
+import net.originmobi.pdv.model.NotaFiscal;
+import net.originmobi.pdv.model.NotaFiscalItem;
+import net.originmobi.pdv.model.NotaFiscalItemImposto;
+import net.originmobi.pdv.model.NotaFiscalTotais;
+import net.originmobi.pdv.model.Produto;
+import net.originmobi.pdv.model.Tributacao;
+import net.originmobi.pdv.model.TributacaoRegra;
+import net.originmobi.pdv.repository.notafiscal.NotaFiscalItemRepository;
+import net.originmobi.pdv.service.ProdutoService;
+
+@Service
+<span class="fc" id="L25">public class NotaFiscalItemService {</span>
+
+	@Autowired
+	private NotaFiscalItemRepository itemServer;
+
+	@Autowired
+	private NotaFiscalItemImpostoService impostos;
+
+	@Autowired
+	private NotaFiscalTotaisServer totais;
+
+	@Autowired
+	private ProdutoService produtos;
+
+	@Autowired
+	private NotaFiscalService notas;
+
+	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
+	public String insere(Long prod, Long codnota, int qtd, NotaFiscalTipo tipo) {
+<span class="fc" id="L44">		Optional&lt;Produto&gt; produto = produtos.buscaProduto(prod);</span>
+<span class="fc" id="L45">		Optional&lt;NotaFiscal&gt; notaFiscal = notas.busca(codnota);</span>
+
+<span class="fc" id="L47">		verificaRegraDeTributacao(tipo, produto);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">		if (!notaFiscal.isPresent())</span>
+<span class="fc" id="L49">			throw new RuntimeException(&quot;Nota fiscal não encontrada, favor verifique&quot;);</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">		if (qtd &lt;= 0)</span>
+<span class="fc" id="L51">			throw new RuntimeException(&quot;Quantidade inválida, informe um valor maior que zero&quot;);</span>
+
+<span class="fc" id="L53">		Double preco = produto.get().getValor_venda();</span>
+<span class="fc bfc" id="L54" title="All 6 branches covered.">		if (preco == null || !Double.isFinite(preco) || preco &lt; 0)</span>
+<span class="fc" id="L55">			throw new RuntimeException(&quot;Preço do produto inválido, favor verifique&quot;);</span>
+
+<span class="fc" id="L57">		Tributacao tributacao = produto.map(Produto::getTributacao).get();</span>
+
+<span class="fc" id="L59">		Long codImposto = null;</span>
+<span class="fc" id="L60">		Long codNotaItem = null;</span>
+
+		// verifica se já tem o item
+<span class="fc bfc" id="L63" title="All 2 branches covered.">		for (int i = 0; i &lt; notaFiscal.map(NotaFiscal::getItens).get().size(); i++) {</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">			if (notaFiscal.map(NotaFiscal::getItens).get().get(i).getCodProd().equals(prod)) {</span>
+
+				try {
+<span class="fc" id="L67">					qtd = Math.addExact(qtd, notaFiscal.get().getItens().get(i).getQtd());</span>
+<span class="fc" id="L68">				} catch (ArithmeticException e) {</span>
+<span class="fc" id="L69">					throw new RuntimeException(&quot;Quantidade do item excede o limite permitido&quot;, e);</span>
+<span class="fc" id="L70">				}</span>
+<span class="fc" id="L71">				codImposto = notaFiscal.map(NotaFiscal::getItens).get().get(i).getImpostos().getCodigo();</span>
+<span class="fc" id="L72">				codNotaItem = notaFiscal.map(NotaFiscal::getItens).get().get(i).getCodigo();</span>
+			}
+		}
+
+<span class="fc" id="L76">		char origin = tributacao.getRegra().get(0).getCst_csosn().getCst_csosn().toString().charAt(0);</span>
+<span class="fc" id="L77">		Double vlTotal = produto.map(Produto::getValor_venda).get() * qtd;</span>
+<span class="fc" id="L78">		String uniTribu = produto.map(Produto::getUnidade).get();</span>
+<span class="fc" id="L79">		int modBcIcms = produto.map(Produto::getModBcIcms).get().getTipo();</span>
+<span class="fc" id="L80">		Double vlUnidade = produto.map(Produto::getValor_venda).get();</span>
+
+		// pega uf do destinatário
+<span class="fc" id="L83">		String ufDestinatario = notaFiscal.map(NotaFiscal::getDestinatario).get().getEndereco().getCidade().getEstado()</span>
+<span class="fc" id="L84">				.getSigla();</span>
+
+<span class="fc" id="L86">		TributacaoRegra regra = null;</span>
+
+		// pega a regra da tributação do produto que é da mesma uf do destinatário e do
+		// mesmo
+		// estilo da nota
+<span class="fc bfc" id="L91" title="All 2 branches covered.">		for (int i = 0; i &lt; produto.map(Produto::getTributacao).get().getRegra().size(); i++) {</span>
+<span class="fc" id="L92">			String ufRegra = produto.map(Produto::getTributacao).get().getRegra().get(i).getUf().getSigla();</span>
+<span class="fc" id="L93">			String tipoRegra = produto.map(Produto::getTributacao).get().getRegra().get(i).getTipo().toString();</span>
+<span class="fc" id="L94">			String tipoNota = notaFiscal.map(NotaFiscal::getTipo).get().toString();</span>
+
+<span class="fc bfc" id="L96" title="All 2 branches covered.">			if (ufRegra.equals(ufDestinatario)) {</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">				if (tipoRegra.equals(tipoNota)) {</span>
+<span class="fc" id="L98">					regra = produto.map(Produto::getTributacao).get().getRegra().get(i);</span>
+				}
+			}
+		}
+
+<span class="fc bfc" id="L103" title="All 2 branches covered.">		if (regra == null)</span>
+<span class="fc" id="L104">			throw new RuntimeException(&quot;Nenhuma regra de tributação cadastrada para a UF do destinatário&quot;);</span>
+
+<span class="fc" id="L106">		String cfop = regra.getCfop().getCfop();</span>
+
+		// calcula impostos da nota
+<span class="fc" id="L109">		NotaFiscalItemImposto imposto = impostos.calcula(codImposto, vlTotal, regra, origin, modBcIcms);</span>
+
+		// cria item da nota com imposto vinculado
+<span class="fc" id="L112">		NotaFiscalItem item = new NotaFiscalItem(prod, qtd, vlTotal, uniTribu, qtd, vlUnidade, notaFiscal.get(),</span>
+				imposto, cfop);
+
+		// se for diferente de null, se trata de uma atualização
+<span class="fc bfc" id="L116" title="All 2 branches covered.">		if (codNotaItem != null)</span>
+<span class="fc" id="L117">			item.setCodigo(codNotaItem);</span>
+
+		try {
+<span class="fc" id="L120">			itemServer.save(item);</span>
+<span class="fc" id="L121">		} catch (Exception e) {</span>
+<span class="fc" id="L122">			System.out.println(e);</span>
+<span class="fc" id="L123">			throw new RuntimeException(&quot;Erro ao salvar item na nota, chame o suporte&quot;, e);</span>
+<span class="fc" id="L124">		}</span>
+
+		// atualiza totais da nota
+<span class="fc" id="L127">		NotaFiscalTotais total = notaFiscal.get().getTotais();</span>
+<span class="fc" id="L128">		Long codNota = notaFiscal.get().getCodigo();</span>
+<span class="fc" id="L129">		totais.atualiza(codNota, total);</span>
+
+<span class="fc" id="L131">		return &quot;ok&quot;;</span>
+	}
+
+	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
+	public void remove(Long notaitem, Long codnota) {
+		
+		try {
+<span class="nc" id="L138">			itemServer.deleteById(notaitem);</span>
+<span class="nc" id="L139">		} catch (Exception e) {</span>
+<span class="nc" id="L140">			System.out.println(e);</span>
+<span class="nc" id="L141">			throw new RuntimeException(&quot;Erro ao tentar remover o item da nota, chame o suporte&quot;);</span>
+<span class="nc" id="L142">		}</span>
+		
+<span class="nc" id="L144">		Optional&lt;NotaFiscal&gt; notaFiscal = notas.busca(codnota);</span>
+<span class="nc" id="L145">		NotaFiscalTotais total = notaFiscal.get().getTotais();</span>
+<span class="nc" id="L146">		totais.atualiza(codnota, total);</span>
+<span class="nc" id="L147">	}</span>
+
+	private void verificaRegraDeTributacao(NotaFiscalTipo tipo, Optional&lt;Produto&gt; produto) {
+<span class="fc bfc" id="L150" title="All 2 branches covered.">		if (!produto.isPresent())</span>
+<span class="fc" id="L151">			throw new RuntimeException(&quot;Nenhum produto encontrado, favor verifique&quot;);</span>
+
+<span class="fc bfc" id="L153" title="All 2 branches covered.">		if (!produto.map(Produto::getTributacao).isPresent())</span>
+<span class="fc" id="L154">			throw new RuntimeException(&quot;Produto sem tributação, favor verifique&quot;);</span>
+
+<span class="fc bfc" id="L156" title="All 2 branches covered.">		if (vazio(produto.get().getNcm()))</span>
+<span class="fc" id="L157">			throw new RuntimeException(&quot;Produto sem código NCM, favor verifique&quot;);</span>
+
+<span class="fc bfc" id="L159" title="All 2 branches covered.">		if (produto.get().getSubtributaria() == null)</span>
+<span class="fc" id="L160">			throw new RuntimeException(&quot;Produto sem indicação de substituição tributária, favor verifique&quot;);</span>
+
+<span class="fc bfc" id="L162" title="All 2 branches covered.">		if (produto.get().getSubtributaria() == ProdutoSubstTributaria.SIM</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">				&amp;&amp; vazio(produto.get().getCest()))</span>
+<span class="fc" id="L164">			throw new RuntimeException(&quot;Produto de substituição tributária sem código CEST, favor verifique&quot;);</span>
+
+<span class="fc bfc" id="L166" title="All 2 branches covered.">		if (vazio(produto.get().getUnidade()))</span>
+<span class="fc" id="L167">			throw new RuntimeException(&quot;Produto sem unidade, favor verifique&quot;);</span>
+
+<span class="fc bfc" id="L169" title="All 2 branches covered.">		if (produto.get().getTributacao().getRegra() == null)</span>
+<span class="fc" id="L170">			throw new RuntimeException(&quot;Tributação sem regras, favor verifique&quot;);</span>
+
+		// verifica se a tributação do produto possue regra para o estilo de nota
+		// selecionado
+<span class="fc bfc" id="L174" title="All 2 branches covered.">		if (tipo.equals(NotaFiscalTipo.SAIDA)) {</span>
+<span class="fc" id="L175">			int aux = 0;</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">			for (int i = 0; i &lt; produto.map(Produto::getTributacao).get().getRegra().size(); i++) {</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">				if (produto.map(Produto::getTributacao).get().getRegra().get(i).getTipo().equals(EntradaSaida.SAIDA))</span>
+<span class="fc" id="L178">					aux = aux + 1;</span>
+			}
+
+<span class="fc bfc" id="L181" title="All 2 branches covered.">			if (aux == 0)</span>
+<span class="fc" id="L182">				throw new RuntimeException(&quot;Tributação sem regra de saída, verifique&quot;);</span>
+<span class="fc" id="L183">		} else {</span>
+<span class="fc" id="L184">			int aux = 0;</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">			for (int i = 0; i &lt; produto.map(Produto::getTributacao).get().getRegra().size(); i++) {</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">				if (produto.map(Produto::getTributacao).get().getRegra().get(i).getTipo().equals(EntradaSaida.ENTRADA))</span>
+<span class="fc" id="L187">					aux = aux + 1;</span>
+			}
+
+<span class="fc bfc" id="L190" title="All 2 branches covered.">			if (aux == 0)</span>
+<span class="fc" id="L191">				throw new RuntimeException(&quot;Tributação sem regra de entrada, verifique&quot;);</span>
+		}
+<span class="fc" id="L193">	}</span>
+
+	private boolean vazio(String valor) {
+<span class="fc bfc" id="L196" title="All 4 branches covered.">		return valor == null || valor.trim().isEmpty();</span>
+	}
+
+	public List&lt;Object&gt; buscaItensNota(Long codigo) {
+<span class="nc" id="L200">		return itemServer.findByNotaFiscalCodigoEquals(codigo);</span>
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
