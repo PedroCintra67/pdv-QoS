@@ -290,3 +290,37 @@ O valor recebido e o saldo de cada parcela são arredondados em centavos antes d
 #### Fora das classes: `vlacrescimo` e `vldesconto`
 
 `receber` também recebe acréscimo e desconto, mas eles não entram nas classes de equivalência porque hoje não mudam nenhum resultado observável: só são gravados no recebimento (`setValor_acrescimo` e `setValor_desconto`). A quitação chama `parcelas.receber` com `0.00, 0.00` e o lançamento usa só `vlrecebido`. Também não há validação, então um desconto negativo é aceito. O único teste que passa valores diferentes de zero (`testReceberCartaoNaoConsultaCaixa`, com acréscimo 1,00 e desconto 3,00) confere que eles são gravados no recebimento e não alteram a quitação (`parcelas.receber(11, 40.00, 0.00, 0.00)`) nem o lançamento (40,00). Se a regra de acréscimo e desconto for implementada, eles passam a ter classes próprias (`>= 0` válido, negativo inválido).
+
+## 10. Resultado individual — Gabriel / NotaFiscalItemService
+
+### 10.1. Melhora e ampliação dos testes unitários
+
+Para orientar a revisão de [NotaFiscalItemServiceTest](../src/test/java/net/originmobi/pdv/service/notafiscal/NotaFiscalItemServiceTest.java), foram formalizados os requisitos abaixo. Como o pdv não tem documento de requisitos, eles foram reconstruídos pela leitura do código e pelas expectativas adotadas para inserção, quantidade, preço e dados obrigatórios.
+
+Os requisitos se referem a `insere`, incluindo a validação privada `verificaRegraDeTributacao`. CT01 a CT46 são os casos planejados na [seção de técnica funcional](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.woij1eajj4bd), para revisão da suíte de 24 testes da Entrega 1.
+
+| Req. | O que a classe deve fazer | De onde veio | O que gerou |
+|---|---|---|---|
+| R1 | Só inserir produto existente. Se não existir, recusar informando o motivo | Busca do produto e validação existentes | CT01 |
+| R2 | Só inserir em nota existente. A inserção não cria uma nota | Finalidade da operação sobre uma nota previamente criada | CT02 |
+| R3 | A quantidade solicitada é inteira e maior que zero. A soma com a quantidade existente não pode ultrapassar 2.147.483.647; se ultrapassar, recusar sem alterar o item | Expectativa adotada para inclusão e limite do tipo `int` usado na quantidade | CT03 a CT09 |
+| R4 | Se o produto ainda não estiver listado, criar um item com o produto, a nota e a quantidade solicitados | Fluxo de inclusão existente | CT05, CT06, CT36 |
+| R5 | Se o produto já estiver listado, somar a quantidade solicitada e preservar o identificador do item | Fluxo de atualização existente | CT07 a CT09, CT37, CT38 |
+| R6 | O preço é obrigatório, finito e maior ou igual a zero. Recusar preço nulo, negativo, NaN ou infinito | Expectativa adotada de preço utilizável no cálculo; preço zero foi mantido como válido | CT10 a CT16 |
+| R7 | Usar o preço atual do produto e calcular o total do item como preço × quantidade resultante, inclusive ao somar a item existente | Cálculo existente, mantido como política para o trabalho | CT07, CT08, CT12, CT13, CT36 a CT39 |
+| R8 | O produto deve ter tributação associada | Validação existente e seleção da tributação | CT17 |
+| R9 | O NCM deve estar preenchido; recusar nulo, vazio ou só com espaços | Validação existente de presença do NCM e expectativa adotada para ausência | CT18 a CT20 |
+| R10 | A unidade deve estar preenchida; recusar nula, vazia ou só com espaços. Manter a unidade no item | Validação e cópia da unidade existentes | CT21 a CT23, CT39 |
+| R11 | O produto deve indicar substituição tributária como SIM ou NAO. Com SIM, exigir CEST preenchido; com NAO, CEST pode ficar vazio | Indicação do produto e validação condicional existentes; tratamento de ausência adotado no trabalho | CT06, CT24 a CT28 |
+| R12 | A regra tributária deve corresponder à UF do destinatário e ao tipo da nota na mesma entrada. Recusar lista nula, vazia ou sem correspondência. Havendo várias compatíveis, usar a última da lista | Seleção existente; política de última correspondência mantida | CT29 a CT35, CT43 a CT46 |
+| R13 | Calcular impostos, salvar o item com o imposto retornado e atualizar os totais, nessa ordem. Falha no cálculo impede gravação e totais; falha ao salvar preserva a causa e impede totais; falha nos totais é propagada | Coordenação e testes existentes; preservação da causa adotada para diagnóstico | CT39 a CT42 |
+
+As recusas de validação devem informar o motivo sem calcular impostos, salvar o item ou atualizar os totais. Em R9, R10 e R11, preenchido significa não nulo, não vazio e não composto só por espaços.
+
+### 10.2. Técnica funcional
+
+Os casos foram projetados com classes de equivalência, valores-limite e duas tabelas de decisão: exigência de CEST e seleção tributária por UF e tipo da nota. Cada caso foi comparado à suíte da Entrega 1 para identificar o que reutilizar, ajustar ou acrescentar. As tabelas estão no documento compartilhado.
+
+Os limites são quantidade -1, 0, 1 e 2; preço -0,01, 0,00 e 0,01; e quantidade acumulada M − 1, M e M + 1, com M = 2.147.483.647. Casos de criação, soma, reprecificação e falhas das dependências também são ligados diretamente aos requisitos.
+
+Foram mantidas duas políticas existentes: usar o preço atual do produto em toda a linha (CT38) e selecionar a última regra compatível na lista, sem critério de data (CT35). NCM e CEST são verificados quanto à presença, e a unidade quanto ao preenchimento. Validação por catálogo fiscal e uma nova política de arredondamento ficam fora desta revisão.
