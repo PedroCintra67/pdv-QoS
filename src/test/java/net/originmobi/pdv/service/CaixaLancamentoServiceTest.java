@@ -46,6 +46,7 @@ import net.originmobi.pdv.repository.CaixaLancamentoRepository;
 // estilo e saldo: válidas: entrada, com qualquer saldo (CE12), saída até o saldo (CE13); inválidas: saída acima do saldo (CE14), saída com saldo nulo (CE15)
 // tipo:           válidas: sangria (CE16), suprimento (CE17), outro tipo (CE18)
 // gravação:       válida: sem falha (CE19); inválida: falha ao salvar (CE20)
+// lancamentosDoCaixa: válidas: caixa com lançamentos (CE21), caixa sem lançamentos (CE22), outros caixas com lançamentos no banco (CE23); inválida: sem caixa (CE24). Só a CE21 cabe aqui, porque quem filtra pelo caixa é o banco; as quatro estão em CaixaLancamentoServiceIntegrationTest
 
 @RunWith(MockitoJUnitRunner.class)
 public class CaixaLancamentoServiceTest {
@@ -308,7 +309,7 @@ public class CaixaLancamentoServiceTest {
     // Testes do método lancamentosDoCaixa
 
     @Test
-    public void testR9_LancamentosDoCaixa() { // caixa com lançamentos devolve a lista do repo
+    public void testR9_LancamentosDoCaixa() { // CE21: caixa com lançamentos devolve a lista do repo
         List<CaixaLancamento> lancamentos = Arrays.asList(new CaixaLancamento(), new CaixaLancamento());
         when(repo.findByCaixaEquals(caixa)).thenReturn(lancamentos);
 
