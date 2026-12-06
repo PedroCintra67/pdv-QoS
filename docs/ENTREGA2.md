@@ -206,8 +206,9 @@ O critério é todas-arestas, medido pelo contador Branches do JaCoCo na `CaixaL
 | Linha de base (A5) | 0/22 (0%) | 2/33 (6,1%) |
 | Fim da Entrega 1 (`fc0c852`) | 22/22 (100%) | 33/33 (100%) |
 | Testes por requisito (#116) | 26/28 (92,9%) | 34/34 (100%) |
+| Correção do SonarQube | 20/20 (100%) | 32/32 (100%) |
 
-Os 2 branches que faltam são o lado falso dos dois ternários da observação padrão. Eles repetem o teste do `if` de fora, então nunca executam.
+No #116, os 2 branches que faltavam eram o lado falso dos dois ternários da observação padrão, que repetiam o teste do `if` de fora e por isso nunca executavam. A correção do SonarQube tirou os ternários, e os mesmos testes passaram a cobrir todos os branches.
 
 ### 8.4. Técnica baseada em defeitos
 
@@ -217,6 +218,7 @@ Escore de mutação do PIT, com os mutadores padrão e sem tirar nenhum mutante 
 |---|---|
 | Fim da Entrega 1 (`fc0c852`) | 19/19 (100%) |
 | Testes por requisito (#116) | 23/23 (100%) |
+| Correção do SonarQube | 19/19 (100%) |
 
 Os mutantes que mudam o limite de uma comparação (`<=` vira `<`, `>` vira `>=`) morrem nos testes de valor-limite: o de `valor <= 0` no `testR2_ValorZero`, o de `observação > 250` no `testR3_Observacao250Caracteres` e o de `valor > saldo` no `testR4_SangriaIgualAoSaldo`.
 
