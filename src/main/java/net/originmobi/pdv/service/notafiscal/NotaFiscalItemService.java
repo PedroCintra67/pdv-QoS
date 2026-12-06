@@ -45,6 +45,14 @@ public class NotaFiscalItemService {
 		Optional<NotaFiscal> notaFiscal = notas.busca(codnota);
 
 		verificaRegraDeTributacao(tipo, produto);
+		if (!notaFiscal.isPresent())
+			throw new RuntimeException("Nota fiscal não encontrada, favor verifique");
+		if (qtd <= 0)
+			throw new RuntimeException("Quantidade inválida, informe um valor maior que zero");
+
+		Double preco = produto.get().getValor_venda();
+		if (preco == null || !Double.isFinite(preco) || preco < 0)
+			throw new RuntimeException("Preço do produto inválido, favor verifique");
 
 		Tributacao tributacao = produto.map(Produto::getTributacao).get();
 
@@ -55,7 +63,11 @@ public class NotaFiscalItemService {
 		for (int i = 0; i < notaFiscal.map(NotaFiscal::getItens).get().size(); i++) {
 			if (notaFiscal.map(NotaFiscal::getItens).get().get(i).getCodProd().equals(prod)) {
 
-				qtd = qtd + notaFiscal.map(NotaFiscal::getItens).get().get(i).getQtd();
+				try {
+					qtd = Math.addExact(qtd, notaFiscal.get().getItens().get(i).getQtd());
+				} catch (ArithmeticException e) {
+					throw new RuntimeException("Quantidade do item excede o limite permitido", e);
+				}
 				codImposto = notaFiscal.map(NotaFiscal::getItens).get().get(i).getImpostos().getCodigo();
 				codNotaItem = notaFiscal.map(NotaFiscal::getItens).get().get(i).getCodigo();
 			}
@@ -108,7 +120,7 @@ public class NotaFiscalItemService {
 			itemServer.save(item);
 		} catch (Exception e) {
 			System.out.println(e);
-			throw new RuntimeException("Erro ao salvar item na nota, chame o suporte");
+			throw new RuntimeException("Erro ao salvar item na nota, chame o suporte", e);
 		}
 
 		// atualiza totais da nota
@@ -141,15 +153,21 @@ public class NotaFiscalItemService {
 		if (!produto.map(Produto::getTributacao).isPresent())
 			throw new RuntimeException("Produto sem tributação, favor verifique");
 
-		if (produto.map(Produto::getNcm).get().isEmpty())
+		if (vazio(produto.get().getNcm()))
 			throw new RuntimeException("Produto sem código NCM, favor verifique");
 
-		if (produto.map(Produto::getSubtributaria).get().ordinal() == ProdutoSubstTributaria.SIM.ordinal()
-				&& produto.map(Produto::getCest).get().isEmpty())
+		if (produto.get().getSubtributaria() == null)
+			throw new RuntimeException("Produto sem indicação de substituição tributária, favor verifique");
+
+		if (produto.get().getSubtributaria() == ProdutoSubstTributaria.SIM
+				&& vazio(produto.get().getCest()))
 			throw new RuntimeException("Produto de substituição tributária sem código CEST, favor verifique");
 
-		if (produto.map(Produto::getUnidade).get().isEmpty())
+		if (vazio(produto.get().getUnidade()))
 			throw new RuntimeException("Produto sem unidade, favor verifique");
+
+		if (produto.get().getTributacao().getRegra() == null)
+			throw new RuntimeException("Tributação sem regras, favor verifique");
 
 		// verifica se a tributação do produto possue regra para o estilo de nota
 		// selecionado
@@ -172,6 +190,10 @@ public class NotaFiscalItemService {
 			if (aux == 0)
 				throw new RuntimeException("Tributação sem regra de entrada, verifique");
 		}
+	}
+
+	private boolean vazio(String valor) {
+		return valor == null || valor.trim().isEmpty();
 	}
 
 	public List<Object> buscaItensNota(Long codigo) {
