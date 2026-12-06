@@ -2,23 +2,37 @@
 
 Fork de [repo-software-testing-courses/pdv](https://github.com/repo-software-testing-courses/pdv).
 
-## Artefatos
+## Entrega 2
+
+| Artefato | Link |
+|---|---|
+| Relatório Geral | [Google Docs](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.rhs25j12ut68) |
+| Relatório de qualidade (ISO/IEC 25010) | [Google Docs](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.0) |
+| Relatório de inspeção (SonarQube) | [Google Docs](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.1yxrv4kn09x2) |
+| Plano de Teste (IEEE 829), atualizado | [Google Docs](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.11o8mi7bfx0n) |
+| Testes de unidade | [src/test/java](src/test/java) |
+| Testes de integração (MySQL do Docker) | [CaixaService](src/test/java/net/originmobi/pdv/service/CaixaServiceIntegrationTest.java), [CaixaLancamentoService](src/test/java/net/originmobi/pdv/service/CaixaLancamentoServiceIntegrationTest.java), [RecebimentoService](src/test/java/net/originmobi/pdv/service/RecebimentoServiceIntegrationTest.java), [VendaService](src/test/java/net/originmobi/pdv/service/VendaServiceIntegrationTest.java) |
+| Testes de sistema (E2E, Selenium) | [src/test/java/net/originmobi/pdv/e2e](src/test/java/net/originmobi/pdv/e2e) |
+| Escore de mutação (PIT), antes e depois | [antes](metricas/pit/escore-de-mutacao-antes.png), [depois](metricas/pit/escore-de-mutacao.png) |
+| Issues do SonarQube, antes e depois | [CaixaService](metricas/sonar/CaixaService/CaixaService-issues.md), [CaixaLancamentoService](metricas/sonar/CaixaLancamentoService/CaixaLancamentoService-issues.md), [RecebimentoService](metricas/sonar/RecebimentoService/RecebimentoService-issues.md) |
+| Defeitos reportados | [Issues](https://github.com/drbarros2004/pdv-QoS/issues) |
+
+## Entrega 1
+
+| Artefato | Link |
+|---|---|
+| Plano de Teste (IEEE 829) | [Google Docs](https://docs.google.com/document/d/1MENsC4y9bwNVXcliehmjZG5cn4AUcddNN_FSasJhsMM/edit?tab=t.0) |
+| Casos de teste manuais (todos) | [Google Sheets](https://docs.google.com/spreadsheets/d/1Cty37931EZiXMWSM4s3-YRMZzpC-lXd195lgLeqfwbk/edit?usp=sharing) |
+| Execuções no TestLink (1 cenário por funcionalidade, prints + PDF) | [testlink_evidences/](testlink_evidences/) |
+| Complexidade ciclomática (PMD) | [metricas/pmd/pmd.txt](metricas/pmd/pmd.txt) |
+
+## Guias do grupo
 
 | Artefato | Link |
 |---|---|
 | Setup do ambiente / guia da Entrega 1 | [docs/ENTREGA1.md](docs/ENTREGA1.md) |
 | Guia da Entrega 2 | [docs/ENTREGA2.md](docs/ENTREGA2.md) |
 | Código-fonte original (fork) | [src/](src/) |
-| Testes unitários | [src/test/java](src/test/java) |
-| Plano de Teste (IEEE 829) | [Google Docs](https://docs.google.com/document/d/1MENsC4y9bwNVXcliehmjZG5cn4AUcddNN_FSasJhsMM/edit?usp=sharing) |
-| Casos de teste manuais (todos) | [Google Sheets](https://docs.google.com/spreadsheets/d/1Cty37931EZiXMWSM4s3-YRMZzpC-lXd195lgLeqfwbk/edit?usp=sharing) |
-| Execuções no TestLink (1 cenário por funcionalidade, prints + PDF) | [testlink_evidences/](testlink_evidences/) |
-| Bugs reportados | [Issues](https://github.com/drbarros2004/pdv-QoS/issues) |
-| Complexidade ciclomática (PMD) | [metricas/pmd/pmd.txt](metricas/pmd/pmd.txt) |
-| Escore de mutação (PIT), antes e depois | [antes](metricas/pit/escore-de-mutacao-antes.png), [depois](metricas/pit/escore-de-mutacao.png) |
-| Issues do SonarQube da CaixaService, antes e depois (guardadas para citar no relatório de inspeção) | [metricas/sonar/CaixaService/CaixaService-issues.md](metricas/sonar/CaixaService/CaixaService-issues.md) |
-| Issues do SonarQube da RecebimentoService, antes e depois | [metricas/sonar/RecebimentoService/RecebimentoService-issues.md](metricas/sonar/RecebimentoService/RecebimentoService-issues.md) |
-| Issues do SonarQube da CaixaLancamentoService, antes e depois | [metricas/sonar/CaixaLancamentoService/CaixaLancamentoService-issues.md](metricas/sonar/CaixaLancamentoService/CaixaLancamentoService-issues.md) |
 
 ## Integrantes
 
