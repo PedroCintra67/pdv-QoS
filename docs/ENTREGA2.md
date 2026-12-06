@@ -331,6 +331,13 @@ Foram mantidas duas políticas existentes: usar o preço atual do produto em tod
 
 Em 06/12/2026, o relatório do JaCoCo para `NotaFiscalItemService` registrou 490/525 instruções cobertas (93%) e 58/58 branches (100%), atingindo a meta de pelo menos 80% de branches. `remove` e `buscaItensNota` permanecem sem testes neste conjunto, com 0% de instruções; os demais métodos ficaram com 100% de instruções.
 
+Comparação reproduzida em diretórios separados, executando as suítes `*ServiceTest` em cada versão:
+
+| Momento | Instruções cobertas | Branches cobertos |
+|---|---|---|
+| Entrega 1 (`fc0c852`) | 418/453 (92%) | 40/40 (100%) |
+| Entrega 2 (`20ad85f`) | 490/525 (93%) | 58/58 (100%) |
+
 ### 10.4. Técnica baseada em defeitos
 
 Medição em 06/12/2026 com PIT 1.15.8, para `NotaFiscalItemService` e `NotaFiscalItemServiceTest`. O [relatório preservado](../metricas/pit/NotaFiscalItemService/index.html) e os [detalhes das mutações](../metricas/pit/NotaFiscalItemService/net.originmobi.pdv.service.notafiscal/NotaFiscalItemService.java.html) registram:
@@ -342,3 +349,58 @@ Medição em 06/12/2026 com PIT 1.15.8, para `NotaFiscalItemService` e `NotaFisc
 | Test Strength | 41/44 (93%) |
 
 Foram mortos 41 dos 48 mutantes, atingindo a meta de pelo menos 80% de escore de mutação. Dos sete restantes, quatro ficaram sem cobertura: três em `remove` e um em `buscaItensNota`. Os três sobreviventes removem o `println` no tratamento de falha de gravação (linha 122) ou substituem `aux + 1` por `aux - 1` na validação tributária (linhas 178 e 187). A impressão não é verificada pela suíte; nas duas contagens, o sinal muda, mas a decisão usa apenas `aux == 0`, preservando a distinção entre nenhuma regra e pelo menos uma regra. Todos os 48 mutantes foram mantidos no resultado.
+
+### 10.5. Testes de integração
+
+A suíte [NotaFiscalItemServiceIntegrationTest](../src/test/java/net/originmobi/pdv/service/notafiscal/NotaFiscalItemServiceIntegrationTest.java) verifica a colaboração de `NotaFiscalItemService` com os serviços de impostos e totais, os repositórios JPA e o MySQL. A estrutura segue os testes de integração de `RecebimentoService` e `VendaService`: contexto Spring real, dados próprios de cada teste e rollback ao final. Após as operações de sucesso, o contexto JPA é sincronizado e limpo, e os resultados são consultados no banco por JDBC.
+
+| Cenário | Verificação |
+|---|---|
+| Inserir um produto | Quantidade 2 a 25,00 gera item de 50,00, impostos persistidos e total da nota de 52,50 |
+| Somar e reprecificar | Acrescentar 2 às 2 unidades existentes, com preço atual de 12,00, mantém os identificadores do item e do imposto e gera total de produtos de 48,00 |
+| Inserir dois produtos | Itens de 50,00 e 30,00 permanecem separados; os totais agregam os dois itens |
+| Regra de outra UF | Recusa a inclusão e preserva as quantidades de itens/impostos e os totais |
+| Quantidade zero em nota com item | Recusa a inclusão e mantém o item, seus impostos e os totais persistidos |
+
+Os dados fiscais usados nos cálculos são ICMS 10%, PIS 2%, COFINS 3% e IPI 5%. A seleção dos cenários parte dos requisitos de inclusão, soma e atualização de totais, verificando resultados persistidos que os mocks dos testes unitários não demonstram.
+
+Execução isolada, a partir da raiz do repositório:
+
+```sh
+docker compose -p pdv-integration -f docker-compose.integration.yml run --build --rm tests
+```
+
+Esse Compose usa um MySQL sem porta publicada, rede própria e volume de compilação separado. O nome do schema continua `pdv`, pois as migrations o referenciam diretamente. Para encerrar os serviços de teste: `docker compose -p pdv-integration -f docker-compose.integration.yml down`.
+
+Resultado em 06/12/2026: 5 testes executados, 0 falhas, 0 erros e 0 ignorados, com `BUILD SUCCESS` em Java 8 ([registro da execução](../metricas/integracao/NotaFiscalItemService/resultado.txt)). A execução não exigiu alteração de código de produção.
+
+### 10.6. Medição conjunta para as evidências do grupo
+
+Foram exportados dois snapshots separados do código: `fc0c852` (Entrega 1) e `20ad85f` (estado da Entrega 2 medido em 06/12/2026). As suítes `*ServiceTest` passaram com 118 e 190 testes, respectivamente. Os resumos de JaCoCo das cinco classes foram extraídos dos contadores dos relatórios nativos, mantendo links para cada classe.
+
+| Classe | Branches antes (`fc0c852`) | Branches depois (`20ad85f`) | PIT depois: mortos/total |
+|---|---|---|---|
+| CaixaService | 41/44 (93,2%) | 50/50 (100%) | 57/64 (89%) |
+| CaixaLancamentoService | 22/22 (100%) | 26/28 (92,9%) | 23/23 (100%) |
+| RecebimentoService | 32/34 (94,1%) | 34/34 (100%) | 42/43 (98%) |
+| VendaService | 27/38 (71,1%) | 36/36 (100%) | 56/60 (93%) |
+| NotaFiscalItemService | 40/40 (100%) | 58/58 (100%) | 41/48 (85%) |
+
+O PIT conjunto registrou 219/238 mutantes mortos (92%), oito sobreviventes e onze sem cobertura. A execução final usou uma thread e `timeoutConstant=20000` ms, com os mutadores padrão e sem exclusões adicionais. Não houve timeouts ou erros de execução. As cinco classes atingiram individualmente as duas metas. Os resultados representam os commits indicados; mudanças posteriores devem ser medidas novamente para a evidência final do grupo.
+
+### 10.7. Evidências e consolidação do relatório geral
+
+Os relatórios nativos estão em [JaCoCo antes](../metricas/jacoco/antes/index.html), [JaCoCo depois](../metricas/jacoco/depois/index.html) e [PIT depois](../metricas/pit/grupo-depois/index.html). O relatório JaCoCo foi gerado pelo próprio plugin, com filtro das cinco classes e os dados das execuções da seção 10.6. O filtro apenas seleciona as classes exibidas; os contadores de cada classe permanecem iguais aos da análise completa. As classes ficam em dois pacotes, por isso as capturas podem ser separadas assim:
+
+| Página nativa para capturar | Nome do PNG a salvar |
+|---|---|
+| [JaCoCo antes: quatro serviços](../metricas/jacoco/antes/net.originmobi.pdv.service/index.html) | `metricas/jacoco/grupo-antes-servicos.png` |
+| [JaCoCo antes: itens de nota](../metricas/jacoco/antes/net.originmobi.pdv.service.notafiscal/index.html) | `metricas/jacoco/grupo-antes-notafiscal.png` |
+| [JaCoCo depois: quatro serviços](../metricas/jacoco/depois/net.originmobi.pdv.service/index.html) | `metricas/jacoco/grupo-depois-servicos.png` |
+| [JaCoCo depois: itens de nota](../metricas/jacoco/depois/net.originmobi.pdv.service.notafiscal/index.html) | `metricas/jacoco/grupo-depois-notafiscal.png` |
+| [PIT depois: quatro serviços](../metricas/pit/grupo-depois/net.originmobi.pdv.service/index.html) | `metricas/pit/escore-de-mutacao-depois-servicos.png` |
+| [PIT depois: itens de nota](../metricas/pit/grupo-depois/net.originmobi.pdv.service.notafiscal/index.html) | `metricas/pit/escore-de-mutacao-depois-notafiscal.png` |
+
+A [captura PIT antes](../metricas/pit/escore-de-mutacao-antes.png) já reúne as cinco classes, em dois pacotes. Os nomes da tabela identificam as capturas a produzir; os HTMLs nativos já estão preservados no repositório.
+
+Para a consolidação da parte de Gabriel, usar as seções 10.1–10.6: requisitos e decisões, 46 testes unitários aprovados, cobertura de 58/58 branches, PIT de 41/48 e cinco testes de integração aprovados. A análise/finalização da inspeção Sonar, o registro de defeitos confirmados em issues e o E2E de cadastro/edição de produtos continuam como próximas etapas. O relatório geral deve resumir esses resultados e apontar para os documentos detalhados. Esta branch contém os artefatos em andamento; a entrega final deve incorporar os resultados na branch principal.

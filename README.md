@@ -10,12 +10,14 @@ Fork de [repo-software-testing-courses/pdv](https://github.com/repo-software-tes
 | Guia da Entrega 2 | [docs/ENTREGA2.md](docs/ENTREGA2.md) |
 | Código-fonte original (fork) | [src/](src/) |
 | Testes unitários | [src/test/java](src/test/java) |
+| Integração dos itens de nota fiscal | [testes](src/test/java/net/originmobi/pdv/service/notafiscal/NotaFiscalItemServiceIntegrationTest.java), [cenários e execução](docs/ENTREGA2.md#105-testes-de-integração) |
 | Plano de Teste (IEEE 829) | [Google Docs](https://docs.google.com/document/d/1MENsC4y9bwNVXcliehmjZG5cn4AUcddNN_FSasJhsMM/edit?usp=sharing) |
 | Casos de teste manuais (todos) | [Google Sheets](https://docs.google.com/spreadsheets/d/1Cty37931EZiXMWSM4s3-YRMZzpC-lXd195lgLeqfwbk/edit?usp=sharing) |
 | Execuções no TestLink (1 cenário por funcionalidade, prints + PDF) | [testlink_evidences/](testlink_evidences/) |
 | Bugs reportados | [Issues](https://github.com/drbarros2004/pdv-QoS/issues) |
 | Complexidade ciclomática (PMD) | [metricas/pmd/pmd.txt](metricas/pmd/pmd.txt) |
-| Escore de mutação (PIT), antes e depois | [antes](metricas/pit/escore-de-mutacao-antes.png), [depois](metricas/pit/escore-de-mutacao.png) |
+| Cobertura JaCoCo das cinco classes, antes e depois | [antes](metricas/jacoco/antes/index.html), [depois](metricas/jacoco/depois/index.html) |
+| Escore de mutação (PIT), antes e depois | [antes](metricas/pit/escore-de-mutacao-antes.png), [depois: cinco classes](metricas/pit/grupo-depois/index.html) |
 | Issues do SonarQube da CaixaService, antes e depois (guardadas para citar no relatório de inspeção) | [metricas/sonar/CaixaService/CaixaService-issues.md](metricas/sonar/CaixaService/CaixaService-issues.md) |
 | Issues do SonarQube da RecebimentoService, antes e depois | [metricas/sonar/RecebimentoService/RecebimentoService-issues.md](metricas/sonar/RecebimentoService/RecebimentoService-issues.md) |
 
