@@ -84,6 +84,42 @@ public class NotaFiscalItemServiceTest {
 		imposto = new NotaFiscalItemImposto();
 	}
 
+	@Test
+	public void testRemoveExcluiItemEAtualizaTotaisDaNota() {
+		when(notas.busca(COD_NOTA)).thenReturn(Optional.of(nota));
+		service.remove(30L, COD_NOTA);
+		InOrder ordem = inOrder(itemServer, notas, totais);
+		ordem.verify(itemServer).deleteById(30L);
+		ordem.verify(notas).busca(COD_NOTA);
+		ordem.verify(totais).atualiza(COD_NOTA, nota.getTotais());
+	}
+
+	@Test
+	public void testRemovePreservaCausaDaFalhaSemAtualizarTotais() {
+		RuntimeException causa = new RuntimeException("Falha no banco");
+		doThrow(causa).when(itemServer).deleteById(30L);
+		try {
+			service.remove(30L, COD_NOTA);
+			fail("Deveria propagar falha na remoção");
+		} catch (IllegalStateException e) {
+			assertEquals("Erro ao tentar remover o item da nota, chame o suporte", e.getMessage());
+			assertSame(causa, e.getCause());
+		}
+		verifyZeroInteractions(notas, totais);
+	}
+
+	@Test
+	public void testRemoveRejeitaNotaAusenteSemAtualizarTotais() {
+		when(notas.busca(COD_NOTA)).thenReturn(Optional.empty());
+		try {
+			service.remove(30L, COD_NOTA);
+			fail("Deveria informar nota inexistente");
+		} catch (IllegalArgumentException e) {
+			assertEquals("Nota fiscal não encontrada, favor verifique", e.getMessage());
+		}
+		verifyZeroInteractions(totais);
+	}
+
 	// -------------------------------------------------- verificaRegraDeTributacao Testes --------------------------------------------------
 	// (feitos com insere, já que o método é privado)
 

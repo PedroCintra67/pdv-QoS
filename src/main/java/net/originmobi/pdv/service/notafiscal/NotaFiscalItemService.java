@@ -3,7 +3,8 @@ package net.originmobi.pdv.service.notafiscal;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,9 +15,7 @@ import net.originmobi.pdv.enumerado.produto.ProdutoSubstTributaria;
 import net.originmobi.pdv.model.NotaFiscal;
 import net.originmobi.pdv.model.NotaFiscalItem;
 import net.originmobi.pdv.model.NotaFiscalItemImposto;
-import net.originmobi.pdv.model.NotaFiscalTotais;
 import net.originmobi.pdv.model.Produto;
-import net.originmobi.pdv.model.Tributacao;
 import net.originmobi.pdv.model.TributacaoRegra;
 import net.originmobi.pdv.repository.notafiscal.NotaFiscalItemRepository;
 import net.originmobi.pdv.service.ProdutoService;
@@ -24,171 +23,126 @@ import net.originmobi.pdv.service.ProdutoService;
 @Service
 public class NotaFiscalItemService {
 
-	@Autowired
-	private NotaFiscalItemRepository itemServer;
+	private static final Logger LOGGER = LoggerFactory.getLogger(NotaFiscalItemService.class);
 
-	@Autowired
-	private NotaFiscalItemImpostoService impostos;
+	private final NotaFiscalItemRepository itemServer;
+	private final NotaFiscalItemImpostoService impostos;
+	private final NotaFiscalTotaisServer totais;
+	private final ProdutoService produtos;
+	private final NotaFiscalService notas;
 
-	@Autowired
-	private NotaFiscalTotaisServer totais;
-
-	@Autowired
-	private ProdutoService produtos;
-
-	@Autowired
-	private NotaFiscalService notas;
+	public NotaFiscalItemService(NotaFiscalItemRepository itemServer, NotaFiscalItemImpostoService impostos,
+			NotaFiscalTotaisServer totais, ProdutoService produtos, NotaFiscalService notas) {
+		this.itemServer = itemServer;
+		this.impostos = impostos;
+		this.totais = totais;
+		this.produtos = produtos;
+		this.notas = notas;
+	}
 
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public String insere(Long prod, Long codnota, int qtd, NotaFiscalTipo tipo) {
-		Optional<Produto> produto = produtos.buscaProduto(prod);
-		Optional<NotaFiscal> notaFiscal = notas.busca(codnota);
-
+		Optional<Produto> produtoEncontrado = produtos.buscaProduto(prod);
+		Optional<NotaFiscal> notaEncontrada = notas.busca(codnota);
+		Produto produto = produtoEncontrado
+				.orElseThrow(() -> new IllegalArgumentException("Nenhum produto encontrado, favor verifique"));
 		verificaRegraDeTributacao(tipo, produto);
-		if (!notaFiscal.isPresent())
-			throw new RuntimeException("Nota fiscal não encontrada, favor verifique");
+		NotaFiscal nota = notaEncontrada
+				.orElseThrow(() -> new IllegalArgumentException("Nota fiscal não encontrada, favor verifique"));
 		if (qtd <= 0)
-			throw new RuntimeException("Quantidade inválida, informe um valor maior que zero");
+			throw new IllegalArgumentException("Quantidade inválida, informe um valor maior que zero");
 
-		Double preco = produto.get().getValor_venda();
+		Double preco = produto.getValor_venda();
 		if (preco == null || !Double.isFinite(preco) || preco < 0)
-			throw new RuntimeException("Preço do produto inválido, favor verifique");
+			throw new IllegalArgumentException("Preço do produto inválido, favor verifique");
 
-		Tributacao tributacao = produto.map(Produto::getTributacao).get();
-
-		Long codImposto = null;
-		Long codNotaItem = null;
-
-		// verifica se já tem o item
-		for (int i = 0; i < notaFiscal.map(NotaFiscal::getItens).get().size(); i++) {
-			if (notaFiscal.map(NotaFiscal::getItens).get().get(i).getCodProd().equals(prod)) {
-
-				try {
-					qtd = Math.addExact(qtd, notaFiscal.get().getItens().get(i).getQtd());
-				} catch (ArithmeticException e) {
-					throw new RuntimeException("Quantidade do item excede o limite permitido", e);
-				}
-				codImposto = notaFiscal.map(NotaFiscal::getItens).get().get(i).getImpostos().getCodigo();
-				codNotaItem = notaFiscal.map(NotaFiscal::getItens).get().get(i).getCodigo();
-			}
-		}
-
-		char origin = tributacao.getRegra().get(0).getCst_csosn().getCst_csosn().toString().charAt(0);
-		Double vlTotal = produto.map(Produto::getValor_venda).get() * qtd;
-		String uniTribu = produto.map(Produto::getUnidade).get();
-		int modBcIcms = produto.map(Produto::getModBcIcms).get().getTipo();
-		Double vlUnidade = produto.map(Produto::getValor_venda).get();
-
-		// pega uf do destinatário
-		String ufDestinatario = notaFiscal.map(NotaFiscal::getDestinatario).get().getEndereco().getCidade().getEstado()
-				.getSigla();
-
-		TributacaoRegra regra = null;
-
-		// pega a regra da tributação do produto que é da mesma uf do destinatário e do
-		// mesmo
-		// estilo da nota
-		for (int i = 0; i < produto.map(Produto::getTributacao).get().getRegra().size(); i++) {
-			String ufRegra = produto.map(Produto::getTributacao).get().getRegra().get(i).getUf().getSigla();
-			String tipoRegra = produto.map(Produto::getTributacao).get().getRegra().get(i).getTipo().toString();
-			String tipoNota = notaFiscal.map(NotaFiscal::getTipo).get().toString();
-
-			if (ufRegra.equals(ufDestinatario)) {
-				if (tipoRegra.equals(tipoNota)) {
-					regra = produto.map(Produto::getTributacao).get().getRegra().get(i);
-				}
-			}
-		}
-
-		if (regra == null)
-			throw new RuntimeException("Nenhuma regra de tributação cadastrada para a UF do destinatário");
-
-		String cfop = regra.getCfop().getCfop();
-
-		// calcula impostos da nota
-		NotaFiscalItemImposto imposto = impostos.calcula(codImposto, vlTotal, regra, origin, modBcIcms);
-
-		// cria item da nota com imposto vinculado
-		NotaFiscalItem item = new NotaFiscalItem(prod, qtd, vlTotal, uniTribu, qtd, vlUnidade, notaFiscal.get(),
-				imposto, cfop);
-
-		// se for diferente de null, se trata de uma atualização
-		if (codNotaItem != null)
-			item.setCodigo(codNotaItem);
+		NotaFiscalItem existente = encontraItem(nota, prod);
+		int quantidade = quantidadeResultante(qtd, existente);
+		Long codImposto = existente == null ? null : existente.getImpostos().getCodigo();
+		Double vlTotal = preco * quantidade;
+		// A origem permanece definida pela primeira entrada da tributação.
+		char origem = produto.getTributacao().getRegra().get(0).getCst_csosn().getCst_csosn().charAt(0);
+		TributacaoRegra regra = selecionaRegra(produto, nota);
+		NotaFiscalItemImposto imposto = impostos.calcula(codImposto, vlTotal, regra, origem,
+				produto.getModBcIcms().getTipo());
+		NotaFiscalItem item = new NotaFiscalItem(prod, quantidade, vlTotal, produto.getUnidade(), quantidade,
+				preco, nota, imposto, regra.getCfop().getCfop());
+		if (existente != null)
+			item.setCodigo(existente.getCodigo());
 
 		try {
 			itemServer.save(item);
 		} catch (Exception e) {
-			System.out.println(e);
-			throw new RuntimeException("Erro ao salvar item na nota, chame o suporte", e);
+			LOGGER.error("Erro ao salvar item na nota", e);
+			throw new IllegalStateException("Erro ao salvar item na nota, chame o suporte", e);
 		}
-
-		// atualiza totais da nota
-		NotaFiscalTotais total = notaFiscal.get().getTotais();
-		Long codNota = notaFiscal.get().getCodigo();
-		totais.atualiza(codNota, total);
-
+		totais.atualiza(nota.getCodigo(), nota.getTotais());
 		return "ok";
+	}
+
+	private NotaFiscalItem encontraItem(NotaFiscal nota, Long produto) {
+		NotaFiscalItem encontrado = null;
+		for (NotaFiscalItem item : nota.getItens()) {
+			if (item.getCodProd().equals(produto))
+				encontrado = item;
+		}
+		return encontrado;
+	}
+
+	private int quantidadeResultante(int quantidade, NotaFiscalItem existente) {
+		if (existente == null)
+			return quantidade;
+		try {
+			return Math.addExact(quantidade, existente.getQtd());
+		} catch (ArithmeticException e) {
+			throw new IllegalArgumentException("Quantidade do item excede o limite permitido", e);
+		}
+	}
+
+	private TributacaoRegra selecionaRegra(Produto produto, NotaFiscal nota) {
+		String uf = nota.getDestinatario().getEndereco().getCidade().getEstado().getSigla();
+		TributacaoRegra selecionada = null;
+		for (TributacaoRegra regra : produto.getTributacao().getRegra()) {
+			if (regra.getUf().getSigla().equals(uf) && regra.getTipo().name().equals(nota.getTipo().name()))
+				selecionada = regra;
+		}
+		if (selecionada == null)
+			throw new IllegalArgumentException("Nenhuma regra de tributação cadastrada para a UF do destinatário");
+		return selecionada;
 	}
 
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public void remove(Long notaitem, Long codnota) {
-		
 		try {
 			itemServer.deleteById(notaitem);
 		} catch (Exception e) {
-			System.out.println(e);
-			throw new RuntimeException("Erro ao tentar remover o item da nota, chame o suporte");
+			LOGGER.error("Erro ao tentar remover o item da nota", e);
+			throw new IllegalStateException("Erro ao tentar remover o item da nota, chame o suporte", e);
 		}
-		
-		Optional<NotaFiscal> notaFiscal = notas.busca(codnota);
-		NotaFiscalTotais total = notaFiscal.get().getTotais();
-		totais.atualiza(codnota, total);
+		NotaFiscal nota = notas.busca(codnota)
+				.orElseThrow(() -> new IllegalArgumentException("Nota fiscal não encontrada, favor verifique"));
+		totais.atualiza(codnota, nota.getTotais());
 	}
 
-	private void verificaRegraDeTributacao(NotaFiscalTipo tipo, Optional<Produto> produto) {
-		if (!produto.isPresent())
-			throw new RuntimeException("Nenhum produto encontrado, favor verifique");
-
-		if (!produto.map(Produto::getTributacao).isPresent())
-			throw new RuntimeException("Produto sem tributação, favor verifique");
-
-		if (vazio(produto.get().getNcm()))
-			throw new RuntimeException("Produto sem código NCM, favor verifique");
-
-		if (produto.get().getSubtributaria() == null)
-			throw new RuntimeException("Produto sem indicação de substituição tributária, favor verifique");
-
-		if (produto.get().getSubtributaria() == ProdutoSubstTributaria.SIM
-				&& vazio(produto.get().getCest()))
-			throw new RuntimeException("Produto de substituição tributária sem código CEST, favor verifique");
-
-		if (vazio(produto.get().getUnidade()))
-			throw new RuntimeException("Produto sem unidade, favor verifique");
-
-		if (produto.get().getTributacao().getRegra() == null)
-			throw new RuntimeException("Tributação sem regras, favor verifique");
-
-		// verifica se a tributação do produto possue regra para o estilo de nota
-		// selecionado
-		if (tipo.equals(NotaFiscalTipo.SAIDA)) {
-			int aux = 0;
-			for (int i = 0; i < produto.map(Produto::getTributacao).get().getRegra().size(); i++) {
-				if (produto.map(Produto::getTributacao).get().getRegra().get(i).getTipo().equals(EntradaSaida.SAIDA))
-					aux = aux + 1;
-			}
-
-			if (aux == 0)
-				throw new RuntimeException("Tributação sem regra de saída, verifique");
-		} else {
-			int aux = 0;
-			for (int i = 0; i < produto.map(Produto::getTributacao).get().getRegra().size(); i++) {
-				if (produto.map(Produto::getTributacao).get().getRegra().get(i).getTipo().equals(EntradaSaida.ENTRADA))
-					aux = aux + 1;
-			}
-
-			if (aux == 0)
-				throw new RuntimeException("Tributação sem regra de entrada, verifique");
+	private void verificaRegraDeTributacao(NotaFiscalTipo tipo, Produto produto) {
+		if (produto.getTributacao() == null)
+			throw new IllegalArgumentException("Produto sem tributação, favor verifique");
+		if (vazio(produto.getNcm()))
+			throw new IllegalArgumentException("Produto sem código NCM, favor verifique");
+		if (produto.getSubtributaria() == null)
+			throw new IllegalArgumentException("Produto sem indicação de substituição tributária, favor verifique");
+		if (produto.getSubtributaria() == ProdutoSubstTributaria.SIM && vazio(produto.getCest()))
+			throw new IllegalArgumentException("Produto de substituição tributária sem código CEST, favor verifique");
+		if (vazio(produto.getUnidade()))
+			throw new IllegalArgumentException("Produto sem unidade, favor verifique");
+		List<TributacaoRegra> regras = produto.getTributacao().getRegra();
+		if (regras == null)
+			throw new IllegalArgumentException("Tributação sem regras, favor verifique");
+		EntradaSaida esperado = tipo.equals(NotaFiscalTipo.SAIDA) ? EntradaSaida.SAIDA : EntradaSaida.ENTRADA;
+		if (regras.stream().noneMatch(regra -> regra.getTipo() == esperado)) {
+			String mensagem = esperado == EntradaSaida.SAIDA ? "Tributação sem regra de saída, verifique"
+					: "Tributação sem regra de entrada, verifique";
+			throw new IllegalArgumentException(mensagem);
 		}
 	}
 
@@ -199,5 +153,4 @@ public class NotaFiscalItemService {
 	public List<Object> buscaItensNota(Long codigo) {
 		return itemServer.findByNotaFiscalCodigoEquals(codigo);
 	}
-
 }
