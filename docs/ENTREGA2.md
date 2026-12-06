@@ -134,7 +134,7 @@ De modo a melhorar os testes unitários da classe CaixaLancamentoService (e faci
 | R6 | Observação vazia ou nula recebe o texto padrão: "Sangria de caixa" na sangria e "Suprimento de caixa" no suprimento. Nos outros tipos fica vazia. Observação preenchida é mantida | Código | LC02, LC04 |
 | R7 | A data de cadastro é a do momento do lançamento | Código | — |
 | R8 | Erro ao gravar é avisado com "Erro ao realizar lançamento, chame o suporte", guardando o erro original como causa | Código, que já tinha essa mensagem, e a `CaixaService`, que guarda a causa do mesmo jeito | #62 |
-| R9 | `lancamentosDoCaixa` devolve os lançamentos do caixa | Código | — |
+| R9 | `lancamentosDoCaixa` devolve os lançamentos do caixa. Sem caixa, ou com um caixa que não existe, devolve lista vazia | Código, e o `CaixaController`, que passa caixa nulo quando o código da tela não existe | — |
 
 Toda recusa é uma exceção com mensagem, e nada é salvo.
 
@@ -142,7 +142,7 @@ Toda recusa é uma exceção com mensagem, e nada é salvo.
 
 Os testes da `CaixaLancamentoService` foram aprimorados com as técnicas funcionais de classes de equivalência, valores-limite e tabela de decisão. Os números das classes (CE1, CE2...) são os mesmos da legenda e dos comentários de cada teste. Um teste válido cobre o máximo de classes válidas, e cada classe inválida tem um teste só para ela, para um erro não esconder o outro.
 
-Classes de equivalência do método `lancamento`. Estilo e tipo não têm classe inválida, porque o `CaixaController` e os outros services sempre passam um valor do enum.
+Classes de equivalência do método `lancamento`. Tipo não tem classe inválida, porque o `CaixaController` e os outros services sempre passam um valor do enum.
 
 | Condição | Classes válidas | Classes inválidas |
 |---|---|---|
@@ -153,7 +153,13 @@ Classes de equivalência do método `lancamento`. Estilo e tipo não têm classe
 | Tipo | sangria (CE16); suprimento (CE17); outro tipo (CE18) | — |
 | Gravação | sem falha (CE19) | falha ao salvar (CE20) |
 
-O método `lancamentosDoCaixa` só repassa a chamada para o repository e não tem condição, por isso tem um teste só (`testR9_LancamentosDoCaixa`).
+Classes de equivalência do método `lancamentosDoCaixa`.
+
+| Condição | Classes válidas | Classes inválidas |
+|---|---|---|
+| Lançamentos | caixa com lançamentos (CE21); caixa sem lançamentos (CE22); outros caixas com lançamentos no banco, que não podem aparecer (CE23) | sem caixa, que devolve lista vazia (CE24) |
+
+Quem separa os lançamentos de cada caixa é a consulta do repository no banco. Como no teste unitário o repository é um mock, o `testR9_LancamentosDoCaixa` só confere que a lista vem do repository (CE21), e as quatro classes são testadas com o banco nos testes de integração (seção 8.5).
 
 Valores-limite, com o caixa de saldo R$ 100 do `@Before`:
 
@@ -213,6 +219,32 @@ Escore de mutação do PIT, com os mutadores padrão e sem tirar nenhum mutante 
 | Testes por requisito (#116) | 23/23 (100%) |
 
 Os mutantes que mudam o limite de uma comparação (`<=` vira `<`, `>` vira `>=`) morrem nos testes de valor-limite: o de `valor <= 0` no `testR2_ValorZero`, o de `observação > 250` no `testR3_Observacao250Caracteres` e o de `valor > saldo` no `testR4_SangriaIgualAoSaldo`.
+
+### 8.5. Testes de integração
+
+A `CaixaLancamentoService` só grava o lançamento pelo `CaixaLancamentoRepository`, e quem atualiza o saldo do caixa é o próprio banco, com o trigger `tr_atualizaValoresCaixa`, que roda a cada lançamento gravado. Como nos testes unitários o repository é um mock, o lançamento nunca chega ao banco e o trigger não roda, por isso os testes de [CaixaLancamentoServiceIntegrationTest](../src/test/java/net/originmobi/pdv/service/CaixaLancamentoServiceIntegrationTest.java) usam o repository e o MySQL de verdade, de modo a conferir se o lançamento gravado pelo service atualiza o saldo do jeito certo. Esses testes seguem a abordagem bottom-up, em que as unidades de baixo (o repository e o banco) são as reais e o próprio teste faz o papel de driver, chamando o service.
+
+Os requisitos e as classes de equivalência são os mesmos dos testes unitários, mas aqui só entram as classes que chegam ao banco, já que as que o service recusa antes de gravar não dependem dele e já foram testadas nos unitários. Pelo mesmo motivo, as classes do `lancamentosDoCaixa` (CE21 a CE24, da seção 8.2) são testadas aqui, porque quem separa os lançamentos de cada caixa é a consulta no banco.
+
+| Teste | Classes | O que confere |
+|---|---|---|
+| `testR5_Suprimento` | CE1, CE4, CE8, CE12, CE17, CE19 | suprimento de R$ 50 num caixa de R$ 100 deixa o saldo em 150 |
+| `testR4_SangriaIgualAoSaldo` | CE13 (limite), CE16 | sangria de R$ 100 deixa o saldo em 0 e fica gravada como -100 |
+| `testR4_SangriaUmCentavoAcimaDoSaldo` | CE14 (limite), CE22 | sangria de R$ 100,01 é recusada, nada é gravado e o saldo continua 100 |
+| `testR4_SuprimentoEmCaixaSemSaldo` | CE12, com saldo nulo | suprimento de R$ 10 num caixa sem saldo deixa o saldo em 10 |
+| `testR3_Observacao250Caracteres` | CE10 (limite) | observação de 250 caracteres é gravada inteira |
+| `testR8_FalhaAoGravar` | CE20 | erro do banco ao gravar vira a mensagem do R8 |
+| `testR1_CaixaFechado` | CE3, CE22 | lançamento em caixa fechado é recusado, nada é gravado e o saldo continua 100 (#56) |
+| `testR9_LancamentosDoCaixa` | CE21, CE23 | com lançamentos em dois caixas, volta só os do caixa pedido |
+| `testR9_SemCaixa` | CE24 | sem caixa, volta lista vazia mesmo com lançamentos no banco |
+
+Para rodar e subir o banco:
+
+```sh
+docker compose run --rm pdv-app mvn test -Dtest=CaixaLancamentoServiceIntegrationTest
+```
+
+Os 9 testes passam. Com a classe da Entrega 1, três falhavam: o do caixa fechado, que era aceito (#56), o do saldo insuficiente, que voltava como mensagem e não como exceção, e o da falha ao gravar, que perdia o erro original.
 
 ## 9. Resultado individual — Bernardo / RecebimentoService
 
