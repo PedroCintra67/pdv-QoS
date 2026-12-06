@@ -297,7 +297,7 @@ O valor recebido e o saldo de cada parcela são arredondados em centavos antes d
 
 Para orientar a revisão de [NotaFiscalItemServiceTest](../src/test/java/net/originmobi/pdv/service/notafiscal/NotaFiscalItemServiceTest.java), foram formalizados os requisitos abaixo. Como o pdv não tem documento de requisitos, eles foram reconstruídos pela leitura do código e pelas expectativas adotadas para inserção, quantidade, preço e dados obrigatórios.
 
-Os requisitos se referem a `insere`, incluindo a validação privada `verificaRegraDeTributacao`. CT01 a CT46 são os casos planejados na [seção de técnica funcional](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.woij1eajj4bd), para revisão da suíte de 24 testes da Entrega 1.
+Os requisitos se referem a `insere`, incluindo a validação privada `verificaRegraDeTributacao`. CT01 a CT46 correspondem aos testes e à [seção de técnica funcional](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.woij1eajj4bd). Os comentários `CTxx` no código ligam os testes à tabela.
 
 | Req. | O que a classe deve fazer | De onde veio | O que gerou |
 |---|---|---|---|
@@ -316,6 +316,8 @@ Os requisitos se referem a `insere`, incluindo a validação privada `verificaRe
 | R13 | Calcular impostos, salvar o item com o imposto retornado e atualizar os totais, nessa ordem. Falha no cálculo impede gravação e totais; falha ao salvar preserva a causa e impede totais; falha nos totais é propagada | Coordenação e testes existentes; preservação da causa adotada para diagnóstico | CT39 a CT42 |
 
 As recusas de validação devem informar o motivo sem calcular impostos, salvar o item ou atualizar os totais. Em R9, R10 e R11, preenchido significa não nulo, não vazio e não composto só por espaços.
+
+Em 06/12/2026, os 24 testes originais passaram. A suíte ampliada apresentou 18 falhas antes das correções e passou com 46 testes depois delas: 23 casos novos, 2 ajustados e 21 reutilizados, consolidando um cenário duplicado. Foram corrigidas as validações de nota, quantidade, preço, campos fiscais e lista nula de regras, o estouro da soma e a preservação da causa ao falhar a gravação. Comando: `docker compose run --rm --no-deps pdv-app mvn -B -ntp test -Dtest=NotaFiscalItemServiceTest`.
 
 ### 10.2. Técnica funcional
 
