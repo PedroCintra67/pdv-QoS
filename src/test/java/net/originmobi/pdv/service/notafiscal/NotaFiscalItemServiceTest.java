@@ -84,11 +84,12 @@ public class NotaFiscalItemServiceTest {
 		imposto = new NotaFiscalItemImposto();
 	}
 
-	// -------------------------------------------------- verificaRegraDeTributacao Testes -------------------------------------------------- 
+	// -------------------------------------------------- verificaRegraDeTributacao Testes --------------------------------------------------
 	// (feitos com insere, já que o método é privado)
 
 	// Rejeições
 
+	// CT01
 	@Test
 	public void testVerificaRegraDeTributacaoRejeitaProdutoNaoEncontrado() {
 		when(produtos.buscaProduto(COD_PRODUTO)).thenReturn(Optional.empty());
@@ -105,6 +106,7 @@ public class NotaFiscalItemServiceTest {
 		verifyZeroInteractions(impostos, itemServer, totais);
 	}
 
+	// CT17
 	@Test
 	public void testVerificaRegraDeTributacaoRejeitaProdutoSemTributacao() {
 		produto.setTributacao(null);
@@ -121,6 +123,7 @@ public class NotaFiscalItemServiceTest {
 		verifyZeroInteractions(impostos, itemServer, totais);
 	}
 
+	// CT19
 	@Test
 	public void testVerificaRegraDeTributacaoRejeitaProdutoSemNcm() {
 		produto.setNcm("");
@@ -137,6 +140,7 @@ public class NotaFiscalItemServiceTest {
 		verifyZeroInteractions(impostos, itemServer, totais);
 	}
 
+	// CT26
 	@Test
 	public void testVerificaRegraDeTributacaoRejeitaSubstituicaoTributariaSemCest() {
 		produto.setSubtributaria(ProdutoSubstTributaria.SIM);
@@ -154,6 +158,7 @@ public class NotaFiscalItemServiceTest {
 		verifyZeroInteractions(impostos, itemServer, totais);
 	}
 
+	// CT22
 	@Test
 	public void testVerificaRegraDeTributacaoRejeitaProdutoSemUnidade() {
 		produto.setUnidade("");
@@ -170,6 +175,7 @@ public class NotaFiscalItemServiceTest {
 		verifyZeroInteractions(impostos, itemServer, totais);
 	}
 
+	// CT30
 	@Test
 	public void testVerificaRegraDeTributacaoRejeitaSaidaComListaDeRegrasVazia() {
 		produto = produtoValido();
@@ -186,6 +192,7 @@ public class NotaFiscalItemServiceTest {
 		verifyZeroInteractions(impostos, itemServer, totais);
 	}
 
+	// CT32
 	@Test
 	public void testVerificaRegraDeTributacaoRejeitaSaidaComSomenteRegrasDeEntrada() {
 		produto = produtoValido(regra(EntradaSaida.ENTRADA, "RJ"), regra(EntradaSaida.ENTRADA, "SP"));
@@ -202,6 +209,7 @@ public class NotaFiscalItemServiceTest {
 		verifyZeroInteractions(impostos, itemServer, totais);
 	}
 
+	// CT45
 	@Test
 	public void testVerificaRegraDeTributacaoRejeitaEntradaComListaDeRegrasVazia() {
 		produto = produtoValido();
@@ -219,6 +227,7 @@ public class NotaFiscalItemServiceTest {
 		verifyZeroInteractions(impostos, itemServer, totais);
 	}
 
+	// CT46
 	@Test
 	public void testVerificaRegraDeTributacaoRejeitaEntradaComSomenteRegrasDeSaida() {
 		produto = produtoValido(regraSaida, regra(EntradaSaida.SAIDA, "SP"));
@@ -238,19 +247,13 @@ public class NotaFiscalItemServiceTest {
 
 	// Casos válidos
 
+	// CT06
 	@Test
 	public void testVerificaRegraDeTributacaoAceitaSaidaSemSubstituicaoTributaria() {
-		configuraBuscas();
-		when(impostos.calcula(null, 50.0, regraSaida, '0', 3)).thenReturn(imposto);
-
-		String resultado = service.insere(COD_PRODUTO, COD_NOTA, 2, NotaFiscalTipo.SAIDA);
-
-		assertEquals("ok", resultado);
-		verify(impostos).calcula(null, 50.0, regraSaida, '0', 3);
-		verify(itemServer).save(any(NotaFiscalItem.class));
-		verify(totais).atualiza(COD_NOTA, nota.getTotais());
+		insereComSucesso(2, 2, null, null);
 	}
 
+	// CT43
 	@Test
 	public void testVerificaRegraDeTributacaoAceitaEntrada() {
 		TributacaoRegra regraEntrada = regra(EntradaSaida.ENTRADA, "RJ");
@@ -267,6 +270,7 @@ public class NotaFiscalItemServiceTest {
 		verify(totais).atualiza(COD_NOTA, nota.getTotais());
 	}
 
+	// CT28
 	@Test
 	public void testVerificaRegraDeTributacaoAceitaSubstituicaoTributariaComCest() {
 		produto.setSubtributaria(ProdutoSubstTributaria.SIM);
@@ -282,22 +286,8 @@ public class NotaFiscalItemServiceTest {
 		verify(totais).atualiza(COD_NOTA, nota.getTotais());
 	}
 
-	@Test
-	public void testVerificaRegraDeTributacaoAceitaSaidaComRegrasMistas() {
-		// Regras de entrada e saída misturadas.
-		produto = produtoValido(regra(EntradaSaida.ENTRADA, "RJ"), regra(EntradaSaida.SAIDA, "SP"),
-				regraSaida, regra(EntradaSaida.ENTRADA, "SP"));
-		configuraBuscas();
-		when(impostos.calcula(null, 50.0, regraSaida, '0', 3)).thenReturn(imposto);
 
-		String resultado = service.insere(COD_PRODUTO, COD_NOTA, 2, NotaFiscalTipo.SAIDA);
-
-		assertEquals("ok", resultado);
-		verify(impostos).calcula(null, 50.0, regraSaida, '0', 3);
-		verify(itemServer).save(any(NotaFiscalItem.class));
-		verify(totais).atualiza(COD_NOTA, nota.getTotais());
-	}
-
+	// CT44
 	@Test
 	public void testVerificaRegraDeTributacaoAceitaEntradaComRegrasMistas() {
 		TributacaoRegra regraEntrada = regra(EntradaSaida.ENTRADA, "RJ");
@@ -316,11 +306,12 @@ public class NotaFiscalItemServiceTest {
 		verify(totais).atualiza(COD_NOTA, nota.getTotais());
 	}
 
-	// -------------------------------------------------- insere Testes -------------------------------------------------- 
+	// -------------------------------------------------- insere Testes --------------------------------------------------
 	// Casos com produto válido.
 
 	// Regra de tributação: rejeições
 
+	// CT31
 	@Test
 	public void testInsereRejeitaSaidaSemRegraParaUfDoDestinatario() {
 		produto = produtoValido(regra(EntradaSaida.SAIDA, "SP"));
@@ -337,6 +328,7 @@ public class NotaFiscalItemServiceTest {
 		verifyZeroInteractions(impostos, itemServer, totais);
 	}
 
+	// CT33
 	@Test
 	public void testInsereRejeitaQuandoUfETipoCoincidemEmRegrasDiferentes() {
 		produto = produtoValido(regra(EntradaSaida.ENTRADA, "RJ"), regra(EntradaSaida.SAIDA, "SP"));
@@ -355,6 +347,7 @@ public class NotaFiscalItemServiceTest {
 
 	// Regra de tributação: casos válidos
 
+	// CT34
 	@Test
 	public void testInsereSelecionaRegraComUfETipoCorretosEntreOutrasRegras() {
 		produto = produtoValido(regra(EntradaSaida.ENTRADA, "RJ"), regra(EntradaSaida.SAIDA, "SP"),
@@ -373,6 +366,7 @@ public class NotaFiscalItemServiceTest {
 		verify(totais).atualiza(COD_NOTA, nota.getTotais());
 	}
 
+	// CT35
 	@Test
 	public void testInsereUsaUltimaRegraQuandoHaMaisDeUmaComMesmaUfETipo() {
 		// O código atual usa a última regra compatível.
@@ -395,6 +389,7 @@ public class NotaFiscalItemServiceTest {
 
 	// Item novo e atualização de quantidade
 
+	// CT36
 	@Test
 	public void testInsereProdutoNovoQuandoNotaContemSomenteOutroProduto() {
 		nota.getItens().add(itemExistente(2L, 30L, 7, 40L));
@@ -422,6 +417,7 @@ public class NotaFiscalItemServiceTest {
 		verify(totais).atualiza(COD_NOTA, nota.getTotais());
 	}
 
+	// CT37
 	@Test
 	public void testInsereEncontraItemExistenteESomaQuantidadeEntreOutrosProdutos() {
 		nota.getItens().add(itemExistente(2L, 31L, 8, 41L));
@@ -452,6 +448,7 @@ public class NotaFiscalItemServiceTest {
 		verify(totais).atualiza(COD_NOTA, nota.getTotais());
 	}
 
+	// CT39
 	@Test
 	public void testInsereEncaminhaValorOrigemEModalidadeIcmsDoProduto() {
 		produto.setValor_venda(12.5);
@@ -483,23 +480,27 @@ public class NotaFiscalItemServiceTest {
 
 	// Falhas
 
+	// CT40
 	@Test
 	public void testInsereTrataFalhaAoSalvarESuspendeAtualizacaoDeTotais() {
 		configuraBuscas();
 		when(impostos.calcula(null, 50.0, regraSaida, '0', 3)).thenReturn(imposto);
-		doThrow(new RuntimeException("Falha no banco")).when(itemServer).save(any(NotaFiscalItem.class));
+		RuntimeException causa = new RuntimeException("Falha no banco");
+		doThrow(causa).when(itemServer).save(any(NotaFiscalItem.class));
 
 		try {
 			service.insere(COD_PRODUTO, COD_NOTA, 2, NotaFiscalTipo.SAIDA);
 			fail("Deveria ter informado a falha ao salvar");
 		} catch (RuntimeException e) {
 			assertEquals("Erro ao salvar item na nota, chame o suporte", e.getMessage());
+			assertSame(causa, e.getCause());
 		}
 		verify(impostos).calcula(null, 50.0, regraSaida, '0', 3);
 		verify(itemServer).save(any(NotaFiscalItem.class));
 		verifyZeroInteractions(totais);
 	}
 
+	// CT41
 	@Test
 	public void testInserePropagaFalhaDoCalculoDeImpostosSemSalvarItem() {
 		configuraBuscas();
@@ -516,6 +517,7 @@ public class NotaFiscalItemServiceTest {
 		verifyZeroInteractions(itemServer, totais);
 	}
 
+	// CT42
 	@Test
 	public void testInserePropagaFalhaDosTotaisDepoisDeSalvarItem() {
 		configuraBuscas();
@@ -536,10 +538,227 @@ public class NotaFiscalItemServiceTest {
 	}
 
 
+	// CT02
+	@Test
+	public void testInsereRejeitaNotaNaoEncontrada() {
+		when(produtos.buscaProduto(COD_PRODUTO)).thenReturn(Optional.of(produto));
+		when(notas.busca(COD_NOTA)).thenReturn(Optional.empty());
+		assertRejeicao(2, "Nota fiscal não encontrada, favor verifique");
+	}
+
+	// CT03
+	@Test
+	public void testInsereRejeitaQuantidadeNegativa() {
+		configuraBuscas();
+		assertRejeicao(-1, "Quantidade inválida, informe um valor maior que zero");
+	}
+
+	// CT04
+	@Test
+	public void testInsereRejeitaQuantidadeZero() {
+		configuraBuscas();
+		assertRejeicao(0, "Quantidade inválida, informe um valor maior que zero");
+	}
+
+	// CT05
+	@Test
+	public void testInsereAceitaQuantidadeUm() {
+		insereComSucesso(1, 1, null, null);
+	}
+
+	// CT07
+	@Test
+	public void testInsereAceitaQuantidadeAcumuladaAbaixoDoMaximo() {
+		nota.getItens().add(itemExistente(COD_PRODUTO, 30L, Integer.MAX_VALUE - 2, 40L));
+		insereComSucesso(1, Integer.MAX_VALUE - 1, 30L, 40L);
+	}
+
+	// CT08
+	@Test
+	public void testInsereAceitaQuantidadeAcumuladaMaxima() {
+		nota.getItens().add(itemExistente(COD_PRODUTO, 30L, Integer.MAX_VALUE - 1, 40L));
+		insereComSucesso(1, Integer.MAX_VALUE, 30L, 40L);
+	}
+
+	// CT09
+	@Test
+	public void testInsereRejeitaEstouroDeQuantidadeAcumulada() {
+		NotaFiscalItem existente = itemExistente(COD_PRODUTO, 30L, Integer.MAX_VALUE, 40L);
+		nota.getItens().add(existente);
+		configuraBuscas();
+		assertRejeicao(1, "Quantidade do item excede o limite permitido");
+		assertEquals(Integer.MAX_VALUE, existente.getQtd());
+		assertEquals(VALOR_UNITARIO, existente.getV_uniTribu(), DELTA);
+		assertEquals(VALOR_UNITARIO * Integer.MAX_VALUE, existente.getVlTotal(), DELTA);
+	}
+
+	// CT10
+	@Test
+	public void testInsereRejeitaPrecoNulo() {
+		produto.setValor_venda(null);
+		configuraBuscas();
+		assertRejeicao(2, "Preço do produto inválido, favor verifique");
+	}
+
+	// CT11
+	@Test
+	public void testInsereRejeitaPrecoNegativo() {
+		produto.setValor_venda(-0.01);
+		configuraBuscas();
+		assertRejeicao(2, "Preço do produto inválido, favor verifique");
+	}
+
+	// CT14
+	@Test
+	public void testInsereRejeitaPrecoNaN() {
+		produto.setValor_venda(Double.NaN);
+		configuraBuscas();
+		assertRejeicao(2, "Preço do produto inválido, favor verifique");
+	}
+
+	// CT15
+	@Test
+	public void testInsereRejeitaPrecoInfinitoPositivo() {
+		produto.setValor_venda(Double.POSITIVE_INFINITY);
+		configuraBuscas();
+		assertRejeicao(2, "Preço do produto inválido, favor verifique");
+	}
+
+	// CT16
+	@Test
+	public void testInsereRejeitaPrecoInfinitoNegativo() {
+		produto.setValor_venda(Double.NEGATIVE_INFINITY);
+		configuraBuscas();
+		assertRejeicao(2, "Preço do produto inválido, favor verifique");
+	}
+
+	// CT12
+	@Test
+	public void testInsereAceitaPrecoZero() {
+		produto.setValor_venda(0.0);
+		insereComSucesso(2, 2, null, null);
+	}
+
+	// CT13
+	@Test
+	public void testInsereAceitaPrecoUmCentavo() {
+		produto.setValor_venda(0.01);
+		insereComSucesso(2, 2, null, null);
+	}
+
+	// CT18
+	@Test
+	public void testInsereRejeitaNcmNulo() {
+		produto.setNcm(null);
+		configuraBuscas();
+		assertRejeicao(2, "Produto sem código NCM, favor verifique");
+	}
+
+	// CT20
+	@Test
+	public void testInsereRejeitaNcmSoEspacos() {
+		produto.setNcm("   ");
+		configuraBuscas();
+		assertRejeicao(2, "Produto sem código NCM, favor verifique");
+	}
+
+	// CT21
+	@Test
+	public void testInsereRejeitaUnidadeNula() {
+		produto.setUnidade(null);
+		configuraBuscas();
+		assertRejeicao(2, "Produto sem unidade, favor verifique");
+	}
+
+	// CT23
+	@Test
+	public void testInsereRejeitaUnidadeSoEspacos() {
+		produto.setUnidade("   ");
+		configuraBuscas();
+		assertRejeicao(2, "Produto sem unidade, favor verifique");
+	}
+
+	// CT24
+	@Test
+	public void testInsereRejeitaSubstituicaoTributariaNula() {
+		produto.setSubtributaria(null);
+		configuraBuscas();
+		assertRejeicao(2, "Produto sem indicação de substituição tributária, favor verifique");
+	}
+
+	// CT25
+	@Test
+	public void testInsereRejeitaCestNuloComSubstituicaoTributaria() {
+		produto.setSubtributaria(ProdutoSubstTributaria.SIM);
+		produto.setCest(null);
+		configuraBuscas();
+		assertRejeicao(2, "Produto de substituição tributária sem código CEST, favor verifique");
+	}
+
+	// CT27
+	@Test
+	public void testInsereRejeitaCestSoEspacosComSubstituicaoTributaria() {
+		produto.setSubtributaria(ProdutoSubstTributaria.SIM);
+		produto.setCest("   ");
+		configuraBuscas();
+		assertRejeicao(2, "Produto de substituição tributária sem código CEST, favor verifique");
+	}
+
+	// CT29
+	@Test
+	public void testInsereRejeitaListaDeRegrasNula() {
+		produto.getTributacao().setRegra(null);
+		configuraBuscas();
+		assertRejeicao(2, "Tributação sem regras, favor verifique");
+	}
+
+	// CT38
+	@Test
+	public void testInsereAtualizaItemComPrecoAtualDoProduto() {
+		NotaFiscalItem existente = itemExistente(COD_PRODUTO, 30L, 2, 40L);
+		existente.setV_uniTribu(10.0);
+		existente.setVlTotal(20.0);
+		nota.getItens().add(existente);
+		produto.setValor_venda(12.0);
+		insereComSucesso(2, 4, 30L, 40L);
+	}
 
 
+	private void assertRejeicao(int quantidade, String mensagem) {
+		try {
+			service.insere(COD_PRODUTO, COD_NOTA, quantidade, NotaFiscalTipo.SAIDA);
+			fail("Deveria ter rejeitado a inserção");
+		} catch (RuntimeException e) {
+			assertEquals(mensagem, e.getMessage());
+		}
+		verifyZeroInteractions(impostos, itemServer, totais);
+	}
 
-	
+	private void insereComSucesso(int solicitada, int resultante, Long codigoItem, Long codigoImposto) {
+		configuraBuscas();
+		double total = produto.getValor_venda() * resultante;
+		when(impostos.calcula(codigoImposto, total, regraSaida, '0', 3)).thenReturn(imposto);
+
+		assertEquals("ok", service.insere(COD_PRODUTO, COD_NOTA, solicitada, NotaFiscalTipo.SAIDA));
+
+		ArgumentCaptor<NotaFiscalItem> captor = ArgumentCaptor.forClass(NotaFiscalItem.class);
+		InOrder ordem = inOrder(impostos, itemServer, totais);
+		ordem.verify(impostos).calcula(codigoImposto, total, regraSaida, '0', 3);
+		ordem.verify(itemServer).save(captor.capture());
+		ordem.verify(totais).atualiza(COD_NOTA, nota.getTotais());
+		NotaFiscalItem salvo = captor.getValue();
+		assertEquals(codigoItem, salvo.getCodigo());
+		assertEquals(COD_PRODUTO, salvo.getCodProd());
+		assertEquals(resultante, salvo.getQtd());
+		assertEquals(resultante, salvo.getQtd_tribu());
+		assertEquals(total, salvo.getVlTotal(), DELTA);
+		assertEquals(produto.getValor_venda(), salvo.getV_uniTribu(), DELTA);
+		assertEquals(produto.getUnidade(), salvo.getUnidade_tribu());
+		assertEquals("5102", salvo.getCfop());
+		assertSame(nota, salvo.getNotaFiscal());
+		assertSame(imposto, salvo.getImpostos());
+	}
+
 	private NotaFiscalItem itemExistente(Long codigoProduto, Long codigoItem, int quantidade, Long codigoImposto) {
 		NotaFiscalItemImposto impostoExistente = new NotaFiscalItemImposto();
 		impostoExistente.setCodigo(codigoImposto);
@@ -548,6 +767,8 @@ public class NotaFiscalItemServiceTest {
 		item.setCodProd(codigoProduto);
 		item.setCodigo(codigoItem);
 		item.setQtd(quantidade);
+		item.setV_uniTribu(VALOR_UNITARIO);
+		item.setVlTotal(VALOR_UNITARIO * quantidade);
 		item.setImpostos(impostoExistente);
 		return item;
 	}
