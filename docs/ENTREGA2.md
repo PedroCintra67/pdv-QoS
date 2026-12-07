@@ -430,7 +430,7 @@ Esse Compose usa um MySQL sem porta publicada, rede própria e volume de compila
 
 Resultado em 06/12/2026: 5 testes executados, 0 falhas, 0 erros e 0 ignorados, com `BUILD SUCCESS` em Java 8 ([registro da execução](../metricas/integracao/NotaFiscalItemService/resultado.txt)). A execução não exigiu alteração de código de produção.
 
-### 10.6. Medição conjunta para as evidências do grupo
+### 10.6. Medição histórica para as evidências do grupo
 
 Foram exportados dois snapshots separados do código: `fc0c852` (Entrega 1) e `20ad85f` (estado da Entrega 2 medido em 06/12/2026). As suítes `*ServiceTest` passaram com 118 e 190 testes, respectivamente. Os resumos de JaCoCo das cinco classes foram extraídos dos contadores dos relatórios nativos, mantendo links para cada classe.
 
@@ -446,7 +446,7 @@ O PIT conjunto registrou 219/238 mutantes mortos (92%), oito sobreviventes e onz
 
 ### 10.7. Evidências e consolidação do relatório geral
 
-Os relatórios nativos estão em [JaCoCo antes](../metricas/jacoco/antes/index.html), [JaCoCo depois](../metricas/jacoco/depois/index.html) e [PIT depois](../metricas/pit/grupo-depois/index.html). O relatório JaCoCo foi gerado pelo próprio plugin, com filtro das cinco classes e os dados das execuções da seção 10.6. O filtro apenas seleciona as classes exibidas; os contadores de cada classe permanecem iguais aos da análise completa. As classes ficam em dois pacotes, por isso as capturas podem ser separadas assim:
+Os relatórios nativos estão em [JaCoCo antes](../metricas/jacoco/antes/index.html), [JaCoCo depois](../metricas/jacoco/depois/index.html) e [PIT depois](../metricas/pit/grupo-depois/index.html). O JaCoCo antes representa `fc0c852`; o depois foi atualizado em 07/12/2026 sobre `a482559`, conforme a seção 10.10. O PIT conjunto permanece no snapshot `20ad85f` da seção 10.6. O filtro do relatório JaCoCo seleciona as cinco classes do grupo. As classes ficam em dois pacotes, com uma captura de resumo para cada um:
 
 | Página nativa para capturar | Captura PNG |
 |---|---|
@@ -457,7 +457,7 @@ Os relatórios nativos estão em [JaCoCo antes](../metricas/jacoco/antes/index.h
 | [PIT depois: quatro serviços](../metricas/pit/grupo-depois/net.originmobi.pdv.service/index.html) | [PNG](../metricas/pit/escore-de-mutacao-depois-servicos.png) |
 | [PIT depois: itens de nota](../metricas/pit/grupo-depois/net.originmobi.pdv.service.notafiscal/index.html) | [PNG](../metricas/pit/escore-de-mutacao-depois-notafiscal.png) |
 
-A [captura PIT antes](../metricas/pit/escore-de-mutacao-antes.png) já reúne as cinco classes, em dois pacotes. As seis capturas da tabela foram obtidas no navegador a partir dos HTMLs nativos e estão preservadas no repositório. Elas representam a comparação dos commits indicada na seção 10.6.
+A [captura PIT antes](../metricas/pit/escore-de-mutacao-antes.png) já reúne as cinco classes, em dois pacotes. As capturas da tabela foram obtidas no navegador a partir dos HTMLs nativos. As duas capturas JaCoCo depois foram atualizadas sobre `a482559`; as capturas antes e do PIT mantêm os commits de referência indicados acima.
 
 Para a consolidação da parte de Gabriel, usar as seções 10.1–10.6: requisitos e decisões, os CT01–CT46 e os três testes adicionais de remoção, além das medições posteriores à refatoração da seção 10.8 (49 testes unitários, 52/52 branches e PIT de 42/43) e cinco testes de integração aprovados. A análise/finalização da inspeção Sonar, o registro de defeitos confirmados em issues e o E2E de cadastro/edição de produtos continuam como próximas etapas. O relatório geral deve resumir esses resultados e apontar para os documentos detalhados. Esta branch contém os artefatos em andamento; a entrega final deve incorporar os resultados na branch principal.
 
@@ -476,11 +476,11 @@ Os CT01–CT46 foram mantidos. Três testes de regressão foram acrescentados pa
 | JaCoCo da classe (execução conjunta) | 52/52 branches (100%); 410/415 instruções; 87/88 linhas |
 | PIT da classe | 42/43 mortos (98%); Test Strength 42/42 (100%) |
 
-O [PIT após a refatoração](../metricas/pit/NotaFiscalItemService-node7/index.html) tem um mutante `NO_COVERAGE` em `buscaItensNota`, sem sobreviventes. Os [registros dos testes](../metricas/sonar/NotaFiscalItemService/verificacao-node7/) preservam a execução. As capturas e medições conjuntas da seção 10.6 continuam identificadas com o commit `20ad85f`; não representam as alterações posteriores do node 7.
+O [PIT após a refatoração](../metricas/pit/NotaFiscalItemService-node7/index.html) tem um mutante `NO_COVERAGE` em `buscaItensNota`, sem sobreviventes. Os [registros dos testes](../metricas/sonar/NotaFiscalItemService/verificacao-node7/) preservam a execução. As medições históricas da seção 10.6 representam `20ad85f`. A medição JaCoCo atualizada, após as alterações incorporadas à master, está na seção 10.10.
 
 A contagem final e a captura Sonar aguardam conferência de Gabriel na sessão autenticada. Os rascunhos de 4.4.2/4.4.3 estão preparados; 4.4.4 depende dessa conferência final.
 
-A análise Sonar da revisão `4a29402` foi submetida em 06/12/2026 com `ANALYSIS SUCCESSFUL` e `BUILD SUCCESS` ([registro](../metricas/sonar/NotaFiscalItemService/analise-node7.txt)). A contagem final e a captura serão conferidas por Gabriel na sessão autenticada. As capturas atualizadas da classe após a refatoração estão em [JaCoCo](../metricas/jacoco/NotaFiscalItemService-node7.png) e [PIT](../metricas/pit/NotaFiscalItemService-node7.png).
+A análise Sonar da revisão `4a29402` foi submetida em 06/12/2026 com `ANALYSIS SUCCESSFUL` e `BUILD SUCCESS` ([registro](../metricas/sonar/NotaFiscalItemService/analise-node7.txt)). A contagem final e a captura serão conferidas por Gabriel na sessão autenticada. A captura de resumo atual do JaCoCo está em [grupo-depois-notafiscal.png](../metricas/jacoco/grupo-depois-notafiscal.png), com os dados da seção 10.10. A captura [PIT após a refatoração](../metricas/pit/NotaFiscalItemService-node7.png) permanece associada à revisão `4a29402`.
 
 ### 10.9. Testes de sistema (E2E)
 
@@ -499,6 +499,22 @@ docker compose -f docker-compose.yml -f docker-compose.e2e.yml run --rm --no-dep
 Resultado em 07/12/2026: um teste executado, zero falhas, erros e ignorados, com `BUILD SUCCESS` em Java 8 e Chrome remoto. O fluxo passou sem correções de produção. A consulta após a limpeza confirmou zero produtos com a descrição de teste. Evidências: [registro JUnit](../metricas/e2e/produtos/resultado-PR01.txt), [produto na lista](../metricas/e2e/produtos/PR01-lista.png) e [formulário reaberto](../metricas/e2e/produtos/PR01-formulario-reaberto.png).
 
 Nas próximas execuções, as capturas ficam em `target/e2e-evidencias/produtos/`, dentro do volume `target` do Docker. Para exportar ao repositório, usar `docker compose cp pdv-app:/app/target/e2e-evidencias/produtos/. metricas/e2e/produtos/`.
+
+### 10.10. Atualização das evidências JaCoCo
+
+Em 07/12/2026, o JaCoCo foi executado sobre `a482559` (master com o PR #135 incorporado), com as suítes `*ServiceTest` e `*ServiceIntegrationTest`: 236 testes aprovados, zero falhas, erros e ignorados, com `BUILD SUCCESS`. O ambiente usa Java 8 e MySQL isolado do banco da aplicação. O relatório nativo exibe somente as cinco classes do grupo.
+
+| Classe | Instruções cobertas | Branches cobertos |
+|---|---|---|
+| CaixaService | 367/397 | 52/52 (100%) |
+| CaixaLancamentoService | 132/132 | 20/20 (100%) |
+| RecebimentoService | 485/485 | 34/34 (100%) |
+| VendaService | 573/598 | 40/40 (100%) |
+| NotaFiscalItemService | 410/415 | 52/52 (100%) |
+
+Os [HTMLs depois](../metricas/jacoco/depois/index.html), [dados da execução](../metricas/jacoco/depois/execucao-atual.txt) e as capturas de resumo dos [quatro serviços](../metricas/jacoco/grupo-depois-servicos.png) e de [NotaFiscalItemService](../metricas/jacoco/grupo-depois-notafiscal.png) representam esta mesma medição. A imagem de métodos `NotaFiscalItemService-node7.png` foi substituída pelo resumo do pacote, mantendo o mesmo formato usado para o grupo. A evidência antes continua em `fc0c852`, e a tabela da seção 10.6 preserva a medição histórica `20ad85f`.
+
+A reprodução usa `clean test '-Dmaven.clean.failOnError=false' '-Dtest=*ServiceTest,*ServiceIntegrationTest'`. Apenas o relatório recebe o filtro das cinco classes; o agente mantém a instrumentação normal. Os E2E e `PdvApplicationTests` ficam fora desta execução. O filtro e os heaps limitados foram aplicados em um POM temporário, sem alteração do `pom.xml` do projeto. O PIT não foi reexecutado nesta atualização.
 
 ## 11. Resultado individual — Daniel / CaixaService
 
