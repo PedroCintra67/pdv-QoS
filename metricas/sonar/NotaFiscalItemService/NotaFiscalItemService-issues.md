@@ -16,12 +16,12 @@ As correções do commit `4a29402` foram organizadas pelas regras da lista inici
 
 Os apontamentos de Optional se repetiam em acessos ao mesmo produto e à mesma nota. A refatoração explicita a validação, evitando interpretar as 26 ocorrências como 26 defeitos independentes.
 
-Além da análise estática, os testes funcionais demonstraram problemas de quantidade zero/negativa, overflow, preço negativo/não finito e campos só com espaços. Esses comportamentos foram corrigidos no node 4 com base nos requisitos reconstruídos. As 18 falhas da execução inicial não representam automaticamente 18 bugs distintos.
+Além da análise estática, os testes funcionais demonstraram problemas de quantidade zero/negativa, overflow, preço negativo/não finito e campos só com espaços. Esses comportamentos foram corrigidos com base nos requisitos reconstruídos. As 18 falhas da execução inicial não representam automaticamente 18 bugs distintos.
 
-Após a refatoração: 49 testes unitários da classe, 193 testes unitários de serviços e cinco de integração aprovados; execução conjunta de 198 testes sem falhas/erros/ignorados. JaCoCo: 52/52 branches, 410/415 instruções e 87/88 linhas. PIT: 42/43 mortos, um NO_COVERAGE em buscaItensNota, sem sobreviventes. Registros: [verificação](verificacao-node7/).
+Após a refatoração: 49 testes unitários da classe, 193 testes unitários de serviços e cinco de integração aprovados; execução conjunta de 198 testes sem falhas/erros/ignorados. JaCoCo: 52/52 branches, 410/415 instruções e 87/88 linhas. PIT: 42/43 mortos, um NO_COVERAGE em buscaItensNota, sem sobreviventes. Registros: [verificação](verificacao-depois/).
 
-Os rascunhos de 4.4.2 e 4.4.3 estão na Draft Area de random_qualid_trab_pdv.txt. A seção 4.4.4 e a contagem final dependem do processamento da análise posterior às correções; não foi atribuído resultado antecipado.
+## Resultado final
 
-A contagem final de issues/esforço e a captura posterior aguardam conferência de Gabriel na sessão autenticada do Sonar. A inspeção permanece em aberto até essa conferência.
+A [captura depois](NotaFiscalItemService-depois.png), recuperada da Figura 9 da seção 4.4.4 do relatório de inspeção, mostra **0 issues e esforço 0** para NotaFiscalItemService. O filtro está restrito à classe. A captura inicial registra 46 issues e esforço 1d.
 
-A análise da revisão `4a29402` foi enviada em 06/12/2026 com `ANALYSIS SUCCESSFUL` e `BUILD SUCCESS` ([registro da submissão](analise-node7.txt)). A contagem final e a captura continuam pendentes de conferência na sessão autenticada do Sonar; a submissão não foi tratada como prova de zero issues.
+A análise da revisão `4a29402` foi enviada em 06/12/2026 com `ANALYSIS SUCCESSFUL` e `BUILD SUCCESS` ([registro da submissão](analise-depois.txt)). O resultado final foi conferido pela captura, além do registro de upload. A redação das seções de análise e resultados no relatório de inspeção permanece pendente.

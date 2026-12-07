@@ -1,0 +1,16 @@
+Conferencia em 07/12/2026
+Relatorio PIT 1.15.8 medido na revisao 4a29402.
+Arquivos comparados com b627b30 (branch de evidencias; sem alteracoes de producao/testes).
+Resultado preservado: 42/43 mortos (98%); Test Strength 42/42 (100%); linhas 87/88 (99%).
+Sem sobreviventes; 1 NO_COVERAGE em buscaItensNota.
+Nao foi necessario executar o PIT novamente: os arquivos abaixo sao identicos.
+
+src/main/java/net/originmobi/pdv/service/notafiscal/NotaFiscalItemService.java
+ac415dd742cc9af638026030729ef34318b63cdd
+
+src/test/java/net/originmobi/pdv/service/notafiscal/NotaFiscalItemServiceTest.java
+26ad44c9c9017c0c878bf1626850bcde9d1a17c1
+
+pom.xml
+77bcd0ceac07c7b0a0c474e65a54428dc6ec8364
+Modelos e enums: sem alteracoes entre 4a29402 e o estado conferido.

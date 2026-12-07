@@ -396,7 +396,7 @@ Comparação reproduzida em diretórios separados, executando as suítes `*Servi
 
 ### 10.4. Técnica baseada em defeitos
 
-Medição em 06/12/2026 com PIT 1.15.8, para `NotaFiscalItemService` e `NotaFiscalItemServiceTest`. O [relatório preservado](../metricas/pit/NotaFiscalItemService/index.html) e os [detalhes das mutações](../metricas/pit/NotaFiscalItemService/net.originmobi.pdv.service.notafiscal/NotaFiscalItemService.java.html) registram:
+Medição inicial em 06/12/2026 com PIT 1.15.8, para `NotaFiscalItemService` e `NotaFiscalItemServiceTest`. O [relatório preservado](../metricas/pit/NotaFiscalItemService/index.html) e os [detalhes das mutações](../metricas/pit/NotaFiscalItemService/net.originmobi.pdv.service.notafiscal/NotaFiscalItemService.java.html) registram:
 
 | Medida | Resultado |
 |---|---|
@@ -446,7 +446,7 @@ O PIT conjunto registrou 219/238 mutantes mortos (92%), oito sobreviventes e onz
 
 ### 10.7. Evidências e consolidação do relatório geral
 
-Os relatórios nativos estão em [JaCoCo antes](../metricas/jacoco/antes/index.html), [JaCoCo depois](../metricas/jacoco/depois/index.html) e [PIT depois](../metricas/pit/grupo-depois/index.html). O JaCoCo antes representa `fc0c852`; o depois foi atualizado em 07/12/2026 sobre `a482559`, conforme a seção 10.10. O PIT conjunto permanece no snapshot `20ad85f` da seção 10.6. O filtro do relatório JaCoCo seleciona as cinco classes do grupo. As classes ficam em dois pacotes, com uma captura de resumo para cada um:
+Os relatórios nativos estão em [JaCoCo antes](../metricas/jacoco/antes/index.html), [JaCoCo depois](../metricas/jacoco/depois/index.html) e [PIT depois](../metricas/pit/grupo-depois/index.html). O JaCoCo antes representa `fc0c852`; o depois foi atualizado em 07/12/2026 sobre `a482559`, conforme a seção 10.10. O PIT conjunto permanece no snapshot `20ad85f` da seção 10.6; o relatório individual de NotaFiscalItemService usa a revisão `4a29402`, conferida na seção 10.11. O filtro do relatório JaCoCo seleciona as cinco classes do grupo. As classes ficam em dois pacotes, com uma captura de resumo para cada um:
 
 | Página nativa para capturar | Captura PNG |
 |---|---|
@@ -454,14 +454,14 @@ Os relatórios nativos estão em [JaCoCo antes](../metricas/jacoco/antes/index.h
 | [JaCoCo antes: itens de nota](../metricas/jacoco/antes/net.originmobi.pdv.service.notafiscal/index.html) | [PNG](../metricas/jacoco/grupo-antes-notafiscal.png) |
 | [JaCoCo depois: quatro serviços](../metricas/jacoco/depois/net.originmobi.pdv.service/index.html) | [PNG](../metricas/jacoco/grupo-depois-servicos.png) |
 | [JaCoCo depois: itens de nota](../metricas/jacoco/depois/net.originmobi.pdv.service.notafiscal/index.html) | [PNG](../metricas/jacoco/grupo-depois-notafiscal.png) |
-| [PIT depois: quatro serviços](../metricas/pit/grupo-depois/net.originmobi.pdv.service/index.html) | [PNG](../metricas/pit/escore-de-mutacao-depois-servicos.png) |
-| [PIT depois: itens de nota](../metricas/pit/grupo-depois/net.originmobi.pdv.service.notafiscal/index.html) | [PNG](../metricas/pit/escore-de-mutacao-depois-notafiscal.png) |
+| [PIT depois: quatro serviços (snapshot 20ad85f)](../metricas/pit/grupo-depois/net.originmobi.pdv.service/index.html) | [PNG](../metricas/pit/escore-de-mutacao-depois-servicos.png) |
+| [PIT depois: itens de nota (revisão 4a29402)](../metricas/pit/NotaFiscalItemService-depois/net.originmobi.pdv.service.notafiscal/index.html) | [PNG](../metricas/pit/escore-de-mutacao-depois-notafiscal.png) |
 
-A [captura PIT antes](../metricas/pit/escore-de-mutacao-antes.png) já reúne as cinco classes, em dois pacotes. As capturas da tabela foram obtidas no navegador a partir dos HTMLs nativos. As duas capturas JaCoCo depois foram atualizadas sobre `a482559`; as capturas antes e do PIT mantêm os commits de referência indicados acima.
+A [captura PIT antes](../metricas/pit/escore-de-mutacao-antes.png) já reúne as cinco classes, em dois pacotes. As capturas da tabela foram obtidas no navegador a partir dos HTMLs nativos. As duas capturas JaCoCo depois foram atualizadas sobre `a482559`; as capturas antes mantêm `fc0c852`, e o PIT mantém `20ad85f` para os quatro serviços e `4a29402` para os itens de nota.
 
-Para a consolidação da parte de Gabriel, usar as seções 10.1–10.6: requisitos e decisões, os CT01–CT46 e os três testes adicionais de remoção, além das medições posteriores à refatoração da seção 10.8 (49 testes unitários, 52/52 branches e PIT de 42/43) e cinco testes de integração aprovados. A análise/finalização da inspeção Sonar, o registro de defeitos confirmados em issues e o E2E de cadastro/edição de produtos continuam como próximas etapas. O relatório geral deve resumir esses resultados e apontar para os documentos detalhados. Esta branch contém os artefatos em andamento; a entrega final deve incorporar os resultados na branch principal.
+Para a consolidação da parte de Gabriel, usar as seções 10.1–10.6: requisitos e decisões, os CT01–CT46 e os três testes adicionais de remoção, além das medições posteriores à refatoração da seção 10.8 (49 testes unitários, 52/52 branches e PIT de 42/43) e cinco testes de integração aprovados. A redação final da inspeção Sonar e o registro de defeitos confirmados em issues continuam como próximas etapas. O E2E PR01 está registrado na seção 10.9. O relatório geral deve resumir esses resultados e apontar para os documentos detalhados. Esta branch contém os artefatos em andamento; a entrega final deve incorporar os resultados na branch principal.
 
-### 10.8. Correções da inspeção (node 7)
+### 10.8. Correções da inspeção
 
 No commit `4a29402`, as cinco dependências de `NotaFiscalItemService` passaram a vir pelo construtor. Os acessos repetidos a Optional foram substituídos por `orElseThrow` e variáveis locais. Foram usadas exceções específicas, preservando as mensagens existentes e a causa das falhas de persistência, e SLF4J substituiu as impressões no console. A busca do item, a soma com detecção de overflow e a seleção tributária foram separadas em métodos menores. A validação tributária deixou de contar regras em dois laços e passou a verificar a presença do tipo esperado.
 
@@ -476,11 +476,11 @@ Os CT01–CT46 foram mantidos. Três testes de regressão foram acrescentados pa
 | JaCoCo da classe (execução conjunta) | 52/52 branches (100%); 410/415 instruções; 87/88 linhas |
 | PIT da classe | 42/43 mortos (98%); Test Strength 42/42 (100%) |
 
-O [PIT após a refatoração](../metricas/pit/NotaFiscalItemService-node7/index.html) tem um mutante `NO_COVERAGE` em `buscaItensNota`, sem sobreviventes. Os [registros dos testes](../metricas/sonar/NotaFiscalItemService/verificacao-node7/) preservam a execução. As medições históricas da seção 10.6 representam `20ad85f`. A medição JaCoCo atualizada, após as alterações incorporadas à master, está na seção 10.10.
+O [PIT após a refatoração](../metricas/pit/NotaFiscalItemService-depois/index.html) tem um mutante `NO_COVERAGE` em `buscaItensNota`, sem sobreviventes. Os [registros dos testes](../metricas/sonar/NotaFiscalItemService/verificacao-depois/) preservam a execução. As medições históricas da seção 10.6 representam `20ad85f`. A medição JaCoCo atualizada, após as alterações incorporadas à master, está na seção 10.10.
 
-A contagem final e a captura Sonar aguardam conferência de Gabriel na sessão autenticada. Os rascunhos de 4.4.2/4.4.3 estão preparados; 4.4.4 depende dessa conferência final.
+A captura final do Sonar, conferida por Gabriel e recuperada da seção 4.4.4 do relatório de inspeção, mostra zero issues e esforço zero para NotaFiscalItemService. A redação da análise e dos resultados na inspeção continua pendente.
 
-A análise Sonar da revisão `4a29402` foi submetida em 06/12/2026 com `ANALYSIS SUCCESSFUL` e `BUILD SUCCESS` ([registro](../metricas/sonar/NotaFiscalItemService/analise-node7.txt)). A contagem final e a captura serão conferidas por Gabriel na sessão autenticada. A captura de resumo atual do JaCoCo está em [grupo-depois-notafiscal.png](../metricas/jacoco/grupo-depois-notafiscal.png), com os dados da seção 10.10. A captura [PIT após a refatoração](../metricas/pit/NotaFiscalItemService-node7.png) permanece associada à revisão `4a29402`.
+A análise Sonar da revisão `4a29402` foi submetida em 06/12/2026 com `ANALYSIS SUCCESSFUL` e `BUILD SUCCESS` ([registro](../metricas/sonar/NotaFiscalItemService/analise-depois.txt)). A [captura depois](../metricas/sonar/NotaFiscalItemService/NotaFiscalItemService-depois.png) registra zero issues e esforço zero no filtro da classe. A captura de resumo atual do JaCoCo está em [grupo-depois-notafiscal.png](../metricas/jacoco/grupo-depois-notafiscal.png), com os dados da seção 10.10. A captura [PIT após a refatoração](../metricas/pit/escore-de-mutacao-depois-notafiscal.png) permanece associada à revisão `4a29402`.
 
 ### 10.9. Testes de sistema (E2E)
 
@@ -512,9 +512,17 @@ Em 07/12/2026, o JaCoCo foi executado sobre `a482559` (master com o PR #135 inco
 | VendaService | 573/598 | 40/40 (100%) |
 | NotaFiscalItemService | 410/415 | 52/52 (100%) |
 
-Os [HTMLs depois](../metricas/jacoco/depois/index.html), [dados da execução](../metricas/jacoco/depois/execucao-atual.txt) e as capturas de resumo dos [quatro serviços](../metricas/jacoco/grupo-depois-servicos.png) e de [NotaFiscalItemService](../metricas/jacoco/grupo-depois-notafiscal.png) representam esta mesma medição. A imagem de métodos `NotaFiscalItemService-node7.png` foi substituída pelo resumo do pacote, mantendo o mesmo formato usado para o grupo. A evidência antes continua em `fc0c852`, e a tabela da seção 10.6 preserva a medição histórica `20ad85f`.
+Os [HTMLs depois](../metricas/jacoco/depois/index.html), [dados da execução](../metricas/jacoco/depois/execucao-atual.txt) e as capturas de resumo dos [quatro serviços](../metricas/jacoco/grupo-depois-servicos.png) e de [NotaFiscalItemService](../metricas/jacoco/grupo-depois-notafiscal.png) representam esta mesma medição. As capturas de resumo dos pacotes mantêm o mesmo formato para as cinco classes do grupo. A evidência antes continua em `fc0c852`, e a tabela da seção 10.6 preserva a medição histórica `20ad85f`.
 
 A reprodução usa `clean test '-Dmaven.clean.failOnError=false' '-Dtest=*ServiceTest,*ServiceIntegrationTest'`. Apenas o relatório recebe o filtro das cinco classes; o agente mantém a instrumentação normal. Os E2E e `PdvApplicationTests` ficam fora desta execução. O filtro e os heaps limitados foram aplicados em um POM temporário, sem alteração do `pom.xml` do projeto. O PIT não foi reexecutado nesta atualização.
+
+### 10.11. Conferência do PIT e evidência final do Sonar
+
+Em 07/12/2026, o relatório individual PIT da revisão `4a29402` foi comparado ao estado atual do repositório. O código de NotaFiscalItemService, sua suíte unitária e o `pom.xml` têm os mesmos objetos Git nos dois estados. Foi reaproveitada a medição existente, sem nova execução: 42/43 mutantes mortos (98%), Test Strength 42/42 (100%) e 87/88 linhas (99%), com um mutante sem cobertura em `buscaItensNota` e nenhum sobrevivente. A [conferência dos arquivos](../metricas/pit/NotaFiscalItemService-depois/verificacao-atual.txt) registra os hashes.
+
+O [relatório individual depois](../metricas/pit/NotaFiscalItemService-depois/index.html) e a captura [escore-de-mutacao-depois-notafiscal.png](../metricas/pit/escore-de-mutacao-depois-notafiscal.png) representam esse resultado. A captura anterior de 41/48 foi substituída; a medição histórica continua descrita nas seções 10.4 e 10.6. O PIT conjunto das cinco classes permanece associado ao snapshot `20ad85f`.
+
+A [captura final do Sonar](../metricas/sonar/NotaFiscalItemService/NotaFiscalItemService-depois.png) foi copiada da Figura 9 da seção 4.4.4 do relatório de inspeção, sem alterações no documento. Ela mostra 0 issues e 0 effort com o arquivo NotaFiscalItemService selecionado. A evidência corresponde à classe, e não ao projeto inteiro.
 
 ## 11. Resultado individual — Daniel / CaixaService
 
