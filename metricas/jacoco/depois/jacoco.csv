@@ -1,0 +1,6 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+pdv,net.originmobi.pdv.service,CaixaService,39,345,0,50,8,80,7,35,7,10
+pdv,net.originmobi.pdv.service,VendaService,30,546,0,36,12,117,0,34,0,16
+pdv,net.originmobi.pdv.service,RecebimentoService,0,485,0,34,0,98,0,30,0,13
+pdv,net.originmobi.pdv.service,CaixaLancamentoService,4,156,2,26,0,34,2,15,0,3
+pdv,net.originmobi.pdv.service.notafiscal,NotaFiscalItemService,35,490,0,58,10,84,2,33,2,4
