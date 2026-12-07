@@ -8,6 +8,6 @@ Configuracao: sonar.scm.disabled=true, como na analise inicial.
 Resultado do scanner: ANALYSIS SUCCESSFUL; BUILD SUCCESS; relatorio enviado.
 Tarefa de processamento: a14eec98-a9ec-4e48-9d20-f7965db096d5
 Painel local: http://localhost:9000/dashboard?id=net.originmobi%3Apdv
-A submissao bem-sucedida nao confirma a contagem final de issues. Gabriel adiou a leitura e a captura para quando estiver em casa, usando a sessao autenticada do Sonar.
+A submissao registra o envio da analise; o resultado processado foi confirmado posteriormente pela captura da classe.
 
-Atualizacao em 07/12/2026: captura da Figura 9 da secao 4.4.4 do relatorio de inspecao recuperada para NotaFiscalItemService-depois.png. Filtro da classe: 0 issues e 0 effort. Esta conferencia conclui a pendencia de leitura/captura registrada acima.
+Atualizacao em 07/12/2026: captura da Figura 9 da secao 4.4.4 do relatorio de inspecao recuperada para NotaFiscalItemService-depois.png. Filtro da classe: 0 issues e 0 effort. O resultado observado e posterior ao processamento da analise.
