@@ -11,6 +11,7 @@ Fork de [repo-software-testing-courses/pdv](https://github.com/repo-software-tes
 | Código-fonte original (fork) | [src/](src/) |
 | Testes unitários | [src/test/java](src/test/java) |
 | Integração dos itens de nota fiscal | [testes](src/test/java/net/originmobi/pdv/service/notafiscal/NotaFiscalItemServiceIntegrationTest.java), [cenários e execução](docs/ENTREGA2.md#105-testes-de-integração) |
+| E2E de cadastro de produtos (PR01) | [teste Selenium](src/test/java/net/originmobi/pdv/e2e/ProdutoCadastroEdicaoE2EIT.java), [cenário e execução](docs/ENTREGA2.md#109-testes-de-sistema-e2e) |
 | Plano de Teste (IEEE 829) | [Google Docs](https://docs.google.com/document/d/1MENsC4y9bwNVXcliehmjZG5cn4AUcddNN_FSasJhsMM/edit?usp=sharing) |
 | Casos de teste manuais (todos) | [Google Sheets](https://docs.google.com/spreadsheets/d/1Cty37931EZiXMWSM4s3-YRMZzpC-lXd195lgLeqfwbk/edit?usp=sharing) |
 | Execuções no TestLink (1 cenário por funcionalidade, prints + PDF) | [testlink_evidences/](testlink_evidences/) |
