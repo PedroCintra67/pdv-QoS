@@ -481,6 +481,25 @@ O [PIT após a refatoração](../metricas/pit/NotaFiscalItemService-node7/index.
 A contagem final e a captura Sonar aguardam conferência de Gabriel na sessão autenticada. Os rascunhos de 4.4.2/4.4.3 estão preparados; 4.4.4 depende dessa conferência final.
 
 A análise Sonar da revisão `4a29402` foi submetida em 06/12/2026 com `ANALYSIS SUCCESSFUL` e `BUILD SUCCESS` ([registro](../metricas/sonar/NotaFiscalItemService/analise-node7.txt)). A contagem final e a captura serão conferidas por Gabriel na sessão autenticada. As capturas atualizadas da classe após a refatoração estão em [JaCoCo](../metricas/jacoco/NotaFiscalItemService-node7.png) e [PIT](../metricas/pit/NotaFiscalItemService-node7.png).
+
+### 10.9. Testes de sistema (E2E)
+
+O teste [ProdutoCadastroEdicaoE2EIT](../src/test/java/net/originmobi/pdv/e2e/ProdutoCadastroEdicaoE2EIT.java) automatiza o PR01, "Cadastrar produto com dados válidos", da [planilha de testes manuais](https://docs.google.com/spreadsheets/d/1Cty37931EZiXMWSM4s3-YRMZzpC-lXd195lgLeqfwbk/edit#gid=120260712). A funcionalidade é cadastro de produtos, separada dos testes de unidade e integração de `NotaFiscalItemService`.
+
+O Selenium faz login, abre Produtos → Novo, preenche os dados do PR01 (custo 5,00; venda 10,00), salva, pesquisa pela descrição única e reabre pelo lápis da lista. O teste confere a mensagem, o código e os campos reabertos, além de consultar o MySQL por JDBC para verificar os valores persistidos e a ausência de duplicação. Fornecedor, categoria e grupo são selecionados entre as opções existentes e seus códigos são comparados na tela e no banco. CEST, tributação, modalidade ICMS e validade permanecem vazios.
+
+A estrutura segue os E2E de CaixaService e CaixaLancamentoService: JUnit 4, `RemoteWebDriver`, esperas explícitas e um Page Object (`PaginaProduto`) para localizar campos e operar a tela. As asserções ficam no método de teste. A descrição única permite remover somente o produto criado e seu estoque ao final, inclusive quando uma asserção falha. Os dados de negócio são cadastrados pela interface; o JDBC serve para conferência e limpeza.
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d pdv-app selenium
+# Aguardar "Started PdvApplication" nos logs do pdv-app antes de executar:
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml run --rm --no-deps pdv-app mvn -B -ntp test -Dtest=ProdutoCadastroEdicaoE2EIT
+```
+
+Resultado em 07/12/2026: um teste executado, zero falhas, erros e ignorados, com `BUILD SUCCESS` em Java 8 e Chrome remoto. O fluxo passou sem correções de produção. A consulta após a limpeza confirmou zero produtos com a descrição de teste. Evidências: [registro JUnit](../metricas/e2e/produtos/resultado-PR01.txt), [produto na lista](../metricas/e2e/produtos/PR01-lista.png) e [formulário reaberto](../metricas/e2e/produtos/PR01-formulario-reaberto.png).
+
+Nas próximas execuções, as capturas ficam em `target/e2e-evidencias/produtos/`, dentro do volume `target` do Docker. Para exportar ao repositório, usar `docker compose cp pdv-app:/app/target/e2e-evidencias/produtos/. metricas/e2e/produtos/`.
+
 ## 11. Resultado individual — Daniel / CaixaService
 
 Resultado atual de `CaixaService`: 45 testes unitários verdes (28 na Entrega 1), 52/52 branches (100%), 89% de mutation score no PIT, 8 testes de integração e 2 E2E verdes, e SonarQube de 22 issues para 1. Defeitos #21, #22, #23, #84, #125 e #126 corrigidos.
