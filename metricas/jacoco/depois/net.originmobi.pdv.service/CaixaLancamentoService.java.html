@@ -2,8 +2,8 @@
 
 import java.sql.Timestamp;
 import java.util.List;
+import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,75 +17,60 @@ import net.originmobi.pdv.repository.CaixaLancamentoRepository;
 @Service
 public class CaixaLancamentoService {
 
-	@Autowired
-	private CaixaLancamentoRepository caixaLancamento;
+	private final CaixaLancamentoRepository caixaLancamento;
 
-	@Autowired
-	UsuarioService usuarios;
-
-	private Timestamp dataHoraAtual;
-
-<span class="fc" id="L28">	public CaixaLancamentoService() {</span>
-<span class="fc" id="L29">	}</span>
+<span class="fc" id="L22">	public CaixaLancamentoService(CaixaLancamentoRepository caixaLancamento) {</span>
+<span class="fc" id="L23">		this.caixaLancamento = caixaLancamento;</span>
+<span class="fc" id="L24">	}</span>
 
 	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
 	public String lancamento(CaixaLancamento lancamento) {
-<span class="fc" id="L33">		dataHoraAtual = new Timestamp(System.currentTimeMillis());</span>
+<span class="fc" id="L28">		Caixa caixa = lancamento.getCaixa().orElse(null);</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">		if (caixa == null)</span>
+<span class="fc" id="L30">			throw new IllegalStateException(&quot;Nenhum caixa aberto&quot;);</span>
 
-<span class="fc" id="L35">		lancamento.setData_cadastro(dataHoraAtual);</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">		if (caixa.getData_fechamento() != null)</span>
+<span class="fc" id="L33">			throw new IllegalStateException(&quot;Caixa fechado, não é possível realizar lançamento&quot;);</span>
 
-<span class="fc bfc" id="L37" title="All 2 branches covered.">		if (!lancamento.getCaixa().isPresent())</span>
-<span class="fc" id="L38">			throw new RuntimeException(&quot;Nenhum caixa aberto&quot;);</span>
+<span class="fc" id="L35">		Double valor = lancamento.getValor();</span>
+<span class="fc bfc" id="L36" title="All 4 branches covered.">		if (valor == null || valor &lt;= 0)</span>
+<span class="fc" id="L37">			throw new IllegalArgumentException(&quot;Valor do lançamento inválido&quot;);</span>
 
-<span class="fc bfc" id="L40" title="All 2 branches covered.">		if (lancamento.getCaixa().map(Caixa::getData_fechamento).isPresent())</span>
-<span class="fc" id="L41">			throw new RuntimeException(&quot;Caixa fechado, não é possível realizar lançamento&quot;);</span>
+<span class="fc" id="L39">		String observacao = Optional.ofNullable(lancamento.getObservacao()).orElse(&quot;&quot;);</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">		if (observacao.length() &gt; 250)</span>
+<span class="fc" id="L41">			throw new IllegalArgumentException(&quot;Quantidade máxima de caracteres para observação é de 250&quot;);</span>
 
-<span class="fc bfc" id="L43" title="All 4 branches covered.">		if (lancamento.getValor() == null || lancamento.getValor() &lt;= 0)</span>
-<span class="fc" id="L44">			throw new RuntimeException(&quot;Valor do lançamento inválido&quot;);</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">		if (lancamento.getEstilo() == EstiloLancamento.SAIDA) {</span>
+			// saldo nulo conta como zero, igual ao trigger tr_atualizaValoresCaixa
+<span class="fc" id="L45">			Double saldo = Optional.ofNullable(caixa.getValor_total()).orElse(0.0);</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">			if (valor &gt; saldo)</span>
+<span class="fc" id="L47">				throw new IllegalStateException(&quot;Saldo insuficiente para realizar esta operação&quot;);</span>
 
-<span class="fc bfc" id="L46" title="All 2 branches covered.">		if (lancamento.getObservacao() == null)</span>
-<span class="fc" id="L47">			lancamento.setObservacao(&quot;&quot;);</span>
-
-<span class="fc bfc" id="L49" title="All 2 branches covered.">		if (lancamento.getObservacao().length() &gt; 250)</span>
-<span class="fc" id="L50">			throw new RuntimeException(&quot;Quantidade máxima de caracteres para observação é de 250&quot;);</span>
-
-		// se for realizar uma saida de caixa, verifica se tem saldo
-		// suficiente para isso (saldo nulo conta como zero, igual ao trigger)
-<span class="fc bfc" id="L54" title="All 2 branches covered.">		if (lancamento.getEstilo().equals(EstiloLancamento.SAIDA)) {</span>
-<span class="fc bfc" id="L55" title="All 2 branches covered.">			if (lancamento.getValor() &gt; lancamento.getCaixa().map(Caixa::getValor_total).orElse(0.0))</span>
-<span class="fc" id="L56">				throw new RuntimeException(&quot;Saldo insuficiente para realizar esta operação&quot;);</span>
+			// o trigger soma o valor no saldo, então a saída é gravada negativa
+<span class="fc" id="L50">			lancamento.setValor(-valor);</span>
 		}
 
-		// se for do tipo SAIDA, converte o valor que vier para negativo
-<span class="fc bfc" id="L60" title="All 2 branches covered.">		if (lancamento.getEstilo().equals(EstiloLancamento.SAIDA)) {</span>
-<span class="fc" id="L61">			Double valorNegativo = (lancamento.getValor() * -1);</span>
-<span class="fc" id="L62">			lancamento.setValor(valorNegativo);</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">		if (observacao.isEmpty()) {</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">			if (lancamento.getTipo() == TipoLancamento.SANGRIA)</span>
+<span class="fc" id="L55">				observacao = &quot;Sangria de caixa&quot;;</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">			else if (lancamento.getTipo() == TipoLancamento.SUPRIMENTO)</span>
+<span class="fc" id="L57">				observacao = &quot;Suprimento de caixa&quot;;</span>
 		}
 
-		// verifica o tipo de lançamento e de acordo com ele coloca uma
-		// observação no lançamento caso a mesma venha vazia.
-<span class="fc bfc" id="L67" title="All 2 branches covered.">		if (lancamento.getObservacao().isEmpty()) {</span>
-<span class="fc" id="L68">			String observacao = &quot;&quot;;</span>
-<span class="fc bfc" id="L69" title="All 2 branches covered.">			if (lancamento.getTipo().equals(TipoLancamento.SANGRIA))</span>
-<span class="pc bpc" id="L70" title="1 of 2 branches missed.">				observacao = lancamento.getObservacao().isEmpty() ? &quot;Sangria de caixa&quot; : lancamento.getObservacao();</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">			else if (lancamento.getTipo().equals(TipoLancamento.SUPRIMENTO))</span>
-<span class="pc bpc" id="L72" title="1 of 2 branches missed.">				observacao = lancamento.getObservacao().isEmpty() ? &quot;Suprimento de caixa&quot;</span>
-<span class="pc" id="L73">						: lancamento.getObservacao();</span>
-
-<span class="fc" id="L75">			lancamento.setObservacao(observacao);</span>
-		}
+<span class="fc" id="L60">		lancamento.setObservacao(observacao);</span>
+<span class="fc" id="L61">		lancamento.setData_cadastro(new Timestamp(System.currentTimeMillis()));</span>
 
 		try {
-<span class="fc" id="L79">			caixaLancamento.save(lancamento);</span>
-<span class="fc" id="L80">		} catch (Exception e) {</span>
-<span class="fc" id="L81">			throw new RuntimeException(&quot;Erro ao realizar lançamento, chame o suporte&quot;, e);</span>
-<span class="fc" id="L82">		}</span>
+<span class="fc" id="L64">			caixaLancamento.save(lancamento);</span>
+<span class="fc" id="L65">		} catch (Exception e) {</span>
+<span class="fc" id="L66">			throw new IllegalStateException(&quot;Erro ao realizar lançamento, chame o suporte&quot;, e);</span>
+<span class="fc" id="L67">		}</span>
 
-<span class="fc" id="L84">		return &quot;Lançamento realizado com sucesso&quot;;</span>
+<span class="fc" id="L69">		return &quot;Lançamento realizado com sucesso&quot;;</span>
 	}
 
 	public List&lt;CaixaLancamento&gt; lancamentosDoCaixa(Caixa caixa) {
-<span class="fc" id="L88">		return caixaLancamento.findByCaixaEquals(caixa);</span>
+<span class="fc" id="L73">		return caixaLancamento.findByCaixaEquals(caixa);</span>
 	}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

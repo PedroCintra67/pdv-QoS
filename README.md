@@ -17,10 +17,10 @@ Fork de [repo-software-testing-courses/pdv](https://github.com/repo-software-tes
 | Execuções no TestLink (1 cenário por funcionalidade, prints + PDF) | [testlink_evidences/](testlink_evidences/) |
 | Bugs reportados | [Issues](https://github.com/drbarros2004/pdv-QoS/issues) |
 | Complexidade ciclomática (PMD) | [metricas/pmd/pmd.txt](metricas/pmd/pmd.txt) |
-| Cobertura JaCoCo das cinco classes, antes e depois | [antes](metricas/jacoco/antes/index.html), [depois](metricas/jacoco/depois/index.html) |
+| Cobertura JaCoCo das cinco classes, antes e depois | [antes: fc0c852](metricas/jacoco/antes/index.html), [depois: a482559](metricas/jacoco/depois/index.html), [resumos PNG e execução](docs/ENTREGA2.md#1010-atualização-das-evidências-jacoco) |
 | Escore de mutação (PIT), antes e depois | [antes](metricas/pit/escore-de-mutacao-antes.png), [cinco classes: snapshot 20ad85f](metricas/pit/grupo-depois/index.html) |
-| PIT de NotaFiscalItemService após a inspeção | [relatório: revisão 4a29402](metricas/pit/NotaFiscalItemService-node7/index.html) |
-| Inspeção de NotaFiscalItemService | [análise dos apontamentos e verificação](metricas/sonar/NotaFiscalItemService/NotaFiscalItemService-issues.md) |
+| PIT de NotaFiscalItemService após a inspeção | [relatório: revisão 4a29402](metricas/pit/NotaFiscalItemService-depois/index.html), [captura depois](metricas/pit/escore-de-mutacao-depois-notafiscal.png) |
+| Inspeção de NotaFiscalItemService | [antes](metricas/sonar/NotaFiscalItemService/NotaFiscalItemService-antes-1.jpg), [depois](metricas/sonar/NotaFiscalItemService/NotaFiscalItemService-depois.png), [análise dos apontamentos e verificação](metricas/sonar/NotaFiscalItemService/NotaFiscalItemService-issues.md) |
 | Issues do SonarQube da CaixaService, antes e depois (guardadas para citar no relatório de inspeção) | [metricas/sonar/CaixaService/CaixaService-issues.md](metricas/sonar/CaixaService/CaixaService-issues.md) |
 | Issues do SonarQube da RecebimentoService, antes e depois | [metricas/sonar/RecebimentoService/RecebimentoService-issues.md](metricas/sonar/RecebimentoService/RecebimentoService-issues.md) |
 | Issues do SonarQube da CaixaLancamentoService, antes e depois | [metricas/sonar/CaixaLancamentoService/CaixaLancamentoService-issues.md](metricas/sonar/CaixaLancamentoService/CaixaLancamentoService-issues.md) |

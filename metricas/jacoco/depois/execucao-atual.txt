@@ -1,0 +1,11 @@
+Base: a482559
+Data: 07/12/2026
+Java 8, JaCoCo 0.8.11, MySQL em projeto Docker pdv-jacoco.
+Suites: *ServiceTest,*ServiceIntegrationTest; filtro de exibição: cinco classes do grupo.
+Heaps: Maven 256 MiB; JVM de testes 384 MiB.
+
+[INFO] Tests run: 236, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Analyzed bundle 'pdv' with 5 classes
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:29 min
+[INFO] Finished at: 2026-12-07T22:39:12Z
