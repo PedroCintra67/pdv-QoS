@@ -26,4 +26,4 @@ Após a refatoração: 49 testes unitários da classe, 193 testes unitários de 
 
 A [captura depois](NotaFiscalItemService-depois.png), recuperada da Figura 9 da seção 4.4.4 do relatório de inspeção, mostra **0 issues e esforço 0** para NotaFiscalItemService. O filtro está restrito à classe. A análise inicial registra 46 issues e esforço estimado de 8h44min (524 minutos).
 
-A análise da revisão `4a29402` foi enviada em 06/12/2026 com `ANALYSIS SUCCESSFUL` e `BUILD SUCCESS` ([registro da submissão](analise-depois.txt)). O resultado final foi conferido pela captura, além do registro de upload. A redação das seções de análise e resultados no relatório de inspeção permanece pendente.
+A análise da revisão `4a29402` foi enviada em 06/12/2026 com `ANALYSIS SUCCESSFUL` e `BUILD SUCCESS` ([registro da submissão](analise-depois.txt)). O resultado final foi conferido pela captura, além do registro de upload. As seções 4.4.2–4.4.4 do [relatório de inspeção](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.1yxrv4kn09x2) apresentam a análise dos apontamentos, os problemas não apontados pelo SonarQube e os resultados após as correções.
