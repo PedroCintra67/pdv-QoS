@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: net.originmobi.pdv.service.RecebimentoServiceTest
+-------------------------------------------------------------------------------
+Tests run: 43, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.919 s - in net.originmobi.pdv.service.RecebimentoServiceTest

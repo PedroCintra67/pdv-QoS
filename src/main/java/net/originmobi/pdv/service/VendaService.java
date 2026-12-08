@@ -1,7 +1,7 @@
 package net.originmobi.pdv.service;
 
-import java.sql.Date;
-import java.sql.Timestamp;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import net.originmobi.pdv.utilitarios.DataAtual;
 import net.originmobi.pdv.controller.TituloService;
 import net.originmobi.pdv.enumerado.EntradaSaida;
 import net.originmobi.pdv.enumerado.TituloTipo;
@@ -74,7 +75,7 @@ public class VendaService {
 			Aplicacao aplicacao = Aplicacao.getInstancia();
 			Usuario usuario = usuarios.buscaUsuario(aplicacao.getUsuarioAtual());
 
-			venda.setData_cadastro(Timestamp.from(Instant.now()));
+			venda.setData_cadastro(DataAtual.instanteSql(Instant.now()));
 			venda.setSituacao(VendaSituacao.ABERTA);
 			venda.setUsuario(usuario);
 			venda.setValor_produtos(0.00);
@@ -159,13 +160,16 @@ public class VendaService {
 
 		PagamentoTipo formaPagamento = formaPagamentos.busca(pagamentotipo);
 		String[] formaPagar = formaPagamento.getFormaPagamento().replace("/", " ").split(" ");
+		if (vlParcelas.length != formaPagar.length || titulos.length != formaPagar.length)
+			throw new IllegalArgumentException("Quantidade de parcelas ou títulos incompatível com a forma de pagamento");
+
 		double total = (vlprodutos + acrescimo) - desconto;
 		int sequencia = 1;
 
 		Venda dadosVenda = vendas.findByCodigoEquals(venda);
 		dadosVenda.setPagamentotipo(formaPagamento);
 		Receber receber = new Receber("Recebimento referente a venda " + venda, total, dadosVenda.getPessoa(),
-				Timestamp.from(Instant.now()), dadosVenda);
+				DataAtual.instanteSql(Instant.now()), dadosVenda);
 		try {
 			receberServ.cadastrar(receber);
 		} catch (Exception e) {
@@ -186,12 +190,13 @@ public class VendaService {
 				lancaParcelaAPrazo(vlParcelas[i], formaPagar[i], sequencia, receber, acrescimoParcela, descontoParcela);
 				sequencia++;
 			}
-			try {
-				vendas.fechaVenda(venda, VendaSituacao.FECHADA, total, desconto, acrescimo,
-						Timestamp.from(Instant.now()), formaPagamento);
-			} catch (Exception e) {
-				throw falhaFechamento(e);
-			}
+		}
+
+		try {
+			vendas.fechaVenda(venda, VendaSituacao.FECHADA, total, desconto, acrescimo,
+					DataAtual.instanteSql(Instant.now()), formaPagamento);
+		} catch (Exception e) {
+			throw falhaFechamento(e);
 		}
 
 		produtos.movimentaEstoque(venda, EntradaSaida.SAIDA);
@@ -222,8 +227,8 @@ public class VendaService {
 		try {
 			double valorParcela = (Double.parseDouble(valor) + acrescimo) - desconto;
 			parcelas.gerarParcela(valorParcela, 0.00, 0.00, 0.0, valorParcela, receber, 0, sequencia,
-					Timestamp.from(Instant.now()),
-					Date.valueOf(LocalDate.now(ZoneId.systemDefault()).plusDays(Integer.parseInt(dias))));
+					DataAtual.instanteSql(Instant.now()),
+					DataAtual.vencimentoSql(LocalDate.now(ZoneId.systemDefault()).plusDays(Integer.parseInt(dias))));
 		} catch (Exception e) {
 			throw falhaFechamento(e);
 		}
@@ -233,11 +238,12 @@ public class VendaService {
 		if (valores[indice].isEmpty())
 			throw new IllegalArgumentException("Parcela sem valor, verifique");
 
-		Double totalParcelas = 0.0;
+		BigDecimal totalParcelas = BigDecimal.ZERO;
 		for (String valor : valores)
-			totalParcelas += Double.parseDouble(valor);
+			totalParcelas = totalParcelas.add(new BigDecimal(valor));
 
-		if (!totalParcelas.equals(totalProdutos))
+		if (totalParcelas.setScale(2, RoundingMode.HALF_UP)
+				.compareTo(BigDecimal.valueOf(totalProdutos).setScale(2, RoundingMode.HALF_UP)) != 0)
 			throw new IllegalArgumentException("Valor das parcelas diferente do valor total de produtos, verifique");
 
 		Caixa caixa = caixas.caixaAberto().orElseThrow(() -> new IllegalStateException("nenhum caixa aberto"));

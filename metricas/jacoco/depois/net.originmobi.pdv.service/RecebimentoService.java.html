@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RecebimentoService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">pdv</a> &gt; <a href="index.source.html" class="el_package">net.originmobi.pdv.service</a> &gt; <span class="el_source">RecebimentoService.java</span></div><h1>RecebimentoService.java</h1><pre class="source lang-java linenums">package net.originmobi.pdv.service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.ibm.icu.text.DecimalFormat;
+
+import net.originmobi.pdv.controller.TituloService;
+import net.originmobi.pdv.enumerado.TituloTipo;
+import net.originmobi.pdv.enumerado.caixa.EstiloLancamento;
+import net.originmobi.pdv.enumerado.caixa.TipoLancamento;
+import net.originmobi.pdv.model.Caixa;
+import net.originmobi.pdv.model.CaixaLancamento;
+import net.originmobi.pdv.model.Parcela;
+import net.originmobi.pdv.model.Pessoa;
+import net.originmobi.pdv.model.Recebimento;
+import net.originmobi.pdv.model.Titulo;
+import net.originmobi.pdv.model.Usuario;
+import net.originmobi.pdv.repository.RecebimentoRepository;
+import net.originmobi.pdv.service.cartao.CartaoLancamentoService;
+import net.originmobi.pdv.singleton.Aplicacao;
+import net.originmobi.pdv.utilitarios.DataAtual;
+
+@Service
+public class RecebimentoService {
+
+	private static final String ERRO_RECEBER = &quot;Erro ao receber, chame o suporte&quot;;
+	private static final String ERRO_RECEBIMENTO = &quot;Ocorreu um erro ao realizar o recebimento, chame o suporte&quot;;
+
+	private final RecebimentoRepository recebimentos;
+	private final PessoaService pessoas;
+	private final RecebimentoParcelaService receParcelas;
+	private final ParcelaService parcelas;
+	private final CaixaService caixas;
+	private final UsuarioService usuarios;
+	private final CaixaLancamentoService lancamentos;
+	private final TituloService titulos;
+	private final CartaoLancamentoService cartaoLancamentos;
+
+	public RecebimentoService(RecebimentoRepository recebimentos, PessoaService pessoas,
+			RecebimentoParcelaService receParcelas, ParcelaService parcelas, CaixaService caixas,
+			UsuarioService usuarios, CaixaLancamentoService lancamentos, TituloService titulos,
+<span class="fc" id="L48">			CartaoLancamentoService cartaoLancamentos) {</span>
+<span class="fc" id="L49">		this.recebimentos = recebimentos;</span>
+<span class="fc" id="L50">		this.pessoas = pessoas;</span>
+<span class="fc" id="L51">		this.receParcelas = receParcelas;</span>
+<span class="fc" id="L52">		this.parcelas = parcelas;</span>
+<span class="fc" id="L53">		this.caixas = caixas;</span>
+<span class="fc" id="L54">		this.usuarios = usuarios;</span>
+<span class="fc" id="L55">		this.lancamentos = lancamentos;</span>
+<span class="fc" id="L56">		this.titulos = titulos;</span>
+<span class="fc" id="L57">		this.cartaoLancamentos = cartaoLancamentos;</span>
+<span class="fc" id="L58">	}</span>
+
+	public String abrirRecebimento(Long codpes, String[] arrayParcelas) {
+<span class="fc" id="L61">		List&lt;Parcela&gt; lista = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L63">		DataAtual dataAtual = new DataAtual();</span>
+
+<span class="fc bfc" id="L65" title="All 2 branches covered.">		for (int i = 0; i &lt; arrayParcelas.length; i++) {</span>
+<span class="fc" id="L66">			Parcela parcela = parcelas.busca(Long.decode(arrayParcelas[i]));</span>
+
+<span class="fc bfc" id="L68" title="All 2 branches covered.">			if (parcela.getQuitado() == 1)</span>
+<span class="fc" id="L69">				throw new IllegalStateException(&quot;Parcela &quot; + parcela.getCodigo() + &quot; já esta quitada, verifique.&quot;);</span>
+
+<span class="fc bfc" id="L71" title="All 2 branches covered.">			if (!parcela.getReceber().getPessoa().getCodigo().equals(codpes))</span>
+<span class="fc" id="L72">				throw new IllegalArgumentException(</span>
+<span class="fc" id="L73">						&quot;A parcela &quot; + parcela.getCodigo() + &quot; não pertence ao cliente selecionado&quot;);</span>
+
+<span class="fc" id="L75">			lista.add(parcela);</span>
+		}
+
+<span class="fc" id="L78">		Pessoa pessoa = pessoas.buscaPessoa(codpes)</span>
+<span class="fc" id="L79">				.orElseThrow(() -&gt; new IllegalArgumentException(&quot;Cliente não encontrado&quot;));</span>
+
+<span class="fc" id="L81">		Recebimento recebimento = new Recebimento(saldoDasParcelas(lista), dataAtual.dataAtualTimeStamp(), pessoa, lista);</span>
+
+		try {
+<span class="fc" id="L84">			recebimentos.save(recebimento);</span>
+<span class="fc" id="L85">		} catch (Exception e) {</span>
+<span class="fc" id="L86">			throw new IllegalStateException(ERRO_RECEBER, e);</span>
+<span class="fc" id="L87">		}</span>
+
+<span class="fc" id="L89">		return recebimento.getCodigo().toString();</span>
+	}
+
+	@Transactional(readOnly = false, propagation = Propagation.REQUIRED)
+	public String receber(Long codreceber, Double vlrecebido, Double vlacrescimo, Double vldesconto, Long codtitulo) {
+		// o repositório rejeita id nulo, então o título é validado antes da busca
+<span class="fc bfc" id="L95" title="All 4 branches covered.">		if (codtitulo == null || codtitulo == 0)</span>
+<span class="fc" id="L96">			throw new IllegalArgumentException(&quot;Selecione um título para realizar o recebimento&quot;);</span>
+
+<span class="fc" id="L98">		Optional&lt;Recebimento&gt; recebimentoOptional = recebimentos.findById(codreceber);</span>
+<span class="fc" id="L99">		Optional&lt;Titulo&gt; tituloOptional = titulos.busca(codtitulo);</span>
+
+<span class="fc" id="L101">		Recebimento recebimento = recebimentoOptional</span>
+<span class="fc" id="L102">				.orElseThrow(() -&gt; new IllegalArgumentException(&quot;Recebimento não encontrado&quot;));</span>
+<span class="fc" id="L103">		Titulo titulo = tituloOptional.orElseThrow(() -&gt; new IllegalArgumentException(&quot;Título não encontrado&quot;));</span>
+
+<span class="fc bfc" id="L105" title="All 2 branches covered.">		if (recebimento.getData_processamento() != null)</span>
+<span class="fc" id="L106">			throw new IllegalStateException(&quot;Recebimento já esta fechado&quot;);</span>
+
+		// vincula o titulo ao recebimento
+<span class="fc" id="L109">		recebimento.setTitulo(titulo);</span>
+
+		// daqui em diante só se usa o valor em centavos: na validação, na quitação e no lançamento
+<span class="fc" id="L112">		Double valor = emCentavos(vlrecebido);</span>
+
+<span class="fc" id="L114">		List&lt;Parcela&gt; listParcelas = receParcelas.parcelasDoReceber(codreceber);</span>
+
+<span class="fc bfc" id="L116" title="All 2 branches covered.">		if (listParcelas.isEmpty())</span>
+<span class="fc" id="L117">			throw new IllegalStateException(&quot;Recebimento não possue parcelas&quot;);</span>
+
+<span class="fc bfc" id="L119" title="All 2 branches covered.">		if (valor &lt;= 0.0)</span>
+<span class="fc" id="L120">			throw new IllegalArgumentException(&quot;Valor de recebimento inválido&quot;);</span>
+
+		// o limite é o saldo atual das parcelas, e não o total gravado na abertura: o saldo pode ter caído depois dela,
+		// e recebimentos antigos gravaram a soma bruta, sem arredondar cada parcela
+<span class="fc bfc" id="L124" title="All 2 branches covered.">		if (valor &gt; saldoDasParcelas(listParcelas))</span>
+<span class="fc" id="L125">			throw new IllegalArgumentException(&quot;Valor de recebimento é superior aos títulos&quot;);</span>
+
+<span class="fc" id="L127">		boolean cartao = isCartao(titulo);</span>
+
+		// fora do cartão o valor entra no caixa, que precisa estar aberto antes de quitar as parcelas
+<span class="fc bfc" id="L130" title="All 2 branches covered.">		Caixa caixa = cartao ? null</span>
+<span class="fc" id="L131">				: caixas.caixaAberto().orElseThrow(() -&gt; new IllegalStateException(&quot;Nenhum caixa aberto&quot;));</span>
+
+<span class="fc" id="L133">		quitaParcelas(listParcelas, valor);</span>
+
+<span class="fc" id="L135">		Usuario usuario = usuarios.buscaUsuario(new Aplicacao().getUsuarioAtual());</span>
+
+<span class="fc bfc" id="L137" title="All 2 branches covered.">		if (cartao)</span>
+<span class="fc" id="L138">			cartaoLancamentos.lancamento(valor, tituloOptional);</span>
+		else
+<span class="fc" id="L140">			lancaNoCaixa(recebimento, valor, caixa, usuario);</span>
+
+		try {
+<span class="fc" id="L143">			DataAtual dataAtual = new DataAtual();</span>
+
+<span class="fc" id="L145">			recebimento.setValor_recebido(valor);</span>
+<span class="fc" id="L146">			recebimento.setValor_acrescimo(vlacrescimo);</span>
+<span class="fc" id="L147">			recebimento.setValor_desconto(vldesconto);</span>
+<span class="fc" id="L148">			recebimento.setData_processamento(dataAtual.dataAtualTimeStamp());</span>
+
+<span class="fc" id="L150">			recebimentos.save(recebimento);</span>
+<span class="fc" id="L151">		} catch (Exception e) {</span>
+<span class="fc" id="L152">			throw new IllegalStateException(ERRO_RECEBIMENTO, e);</span>
+<span class="fc" id="L153">		}</span>
+
+<span class="fc" id="L155">		return &quot;Recebimento realizado com sucesso&quot;;</span>
+	}
+
+	private static Double emCentavos(Double valor) {
+<span class="fc" id="L159">		DecimalFormat formata = new DecimalFormat(&quot;0.00&quot;);</span>
+<span class="fc" id="L160">		return Double.valueOf(formata.format(valor).replace(&quot;,&quot;, &quot;.&quot;));</span>
+	}
+
+	// cada parcela é arredondada antes da soma, porque é em centavos que ela será abatida
+	private static Double saldoDasParcelas(List&lt;Parcela&gt; listParcelas) {
+<span class="fc" id="L165">		Double saldo = 0.0;</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">		for (Parcela parcela : listParcelas)</span>
+<span class="fc" id="L167">			saldo = saldo + emCentavos(parcela.getValor_restante());</span>
+<span class="fc" id="L168">		return emCentavos(saldo);</span>
+	}
+
+	private static boolean isCartao(Titulo titulo) {
+<span class="fc" id="L172">		String sigla = titulo.getTipo().getSigla();</span>
+<span class="fc bfc" id="L173" title="All 4 branches covered.">		return sigla.equals(TituloTipo.CARTDEB.toString()) || sigla.equals(TituloTipo.CARTCRED.toString());</span>
+	}
+
+	// distribui o valor recebido pelas parcelas, na ordem, até acabar
+	private void quitaParcelas(List&lt;Parcela&gt; listParcelas, Double vlrecebido) {
+<span class="fc" id="L178">		Double restante = vlrecebido;</span>
+
+<span class="fc bfc" id="L180" title="All 4 branches covered.">		for (int i = 0; i &lt; listParcelas.size() &amp;&amp; restante &gt; 0; i++) {</span>
+<span class="fc" id="L181">			Parcela parcela = listParcelas.get(i);</span>
+
+<span class="fc" id="L183">			Double vlquitado = Math.min(restante, emCentavos(parcela.getValor_restante()));</span>
+<span class="fc" id="L184">			restante = emCentavos(restante - vlquitado);</span>
+
+			try {
+<span class="fc" id="L187">				parcelas.receber(parcela.getCodigo(), vlquitado, 0.00, 0.00);</span>
+<span class="fc" id="L188">			} catch (Exception e) {</span>
+<span class="fc" id="L189">				throw new IllegalStateException(ERRO_RECEBIMENTO, e);</span>
+<span class="fc" id="L190">			}</span>
+		}
+<span class="fc" id="L192">	}</span>
+
+	private void lancaNoCaixa(Recebimento recebimento, Double valor, Caixa caixa, Usuario usuario) {
+<span class="fc" id="L195">		CaixaLancamento lancamento = new CaixaLancamento(&quot;Referente ao recebimento &quot; + recebimento.getCodigo(),</span>
+				valor, TipoLancamento.RECEBIMENTO, EstiloLancamento.ENTRADA, caixa, usuario);
+
+		// vincula o recebimento ao caixa_lancamento
+<span class="fc" id="L199">		lancamento.setRecebimento(recebimento);</span>
+
+		try {
+<span class="fc" id="L202">			lancamentos.lancamento(lancamento);</span>
+<span class="fc" id="L203">		} catch (Exception e) {</span>
+<span class="fc" id="L204">			throw new IllegalStateException(ERRO_RECEBIMENTO, e);</span>
+<span class="fc" id="L205">		}</span>
+<span class="fc" id="L206">	}</span>
+
+	public String remover(Long codigo) {
+<span class="fc" id="L209">		Optional&lt;Recebimento&gt; recebimento = recebimentos.findById(codigo);</span>
+
+<span class="fc bfc" id="L211" title="All 2 branches covered.">		if (recebimento.map(Recebimento::getData_processamento).isPresent())</span>
+<span class="fc" id="L212">			throw new IllegalStateException(&quot;Esse recebimento não pode ser removido, pois ele já esta processado&quot;);</span>
+
+		try {
+<span class="fc" id="L215">			recebimentos.deleteById(codigo);</span>
+<span class="fc" id="L216">		} catch (Exception e) {</span>
+<span class="fc" id="L217">			throw new IllegalStateException(&quot;Erro ao remover orçamento, chame o suporte&quot;, e);</span>
+<span class="fc" id="L218">		}</span>
+
+<span class="fc" id="L220">		return &quot;removido com sucesso&quot;;</span>
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

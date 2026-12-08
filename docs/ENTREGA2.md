@@ -248,6 +248,28 @@ docker compose run --rm pdv-app mvn test -Dtest=CaixaLancamentoServiceIntegratio
 
 Os 9 testes passam. Com a classe da Entrega 1, três falhavam: o do caixa fechado, que era aceito (#56), o do saldo insuficiente, que voltava como mensagem e não como exceção, e o da falha ao gravar, que perdia o erro original.
 
+### 8.6. Testes de sistema (E2E)
+
+Os testes unitários e de integração chamam o service direto, sem passar pela tela. Os testes de [SuprimentoRetiradaE2EIT](../src/test/java/net/originmobi/pdv/e2e/SuprimentoRetiradaE2EIT.java) usam o Selenium para fazer o suprimento e a retirada como o usuário faz, na tela de gerenciar caixa, e conferem o alerta, a tabela de lançamentos e o saldo na tela, além do saldo gravado no banco. Assim entram no teste o JavaScript da tela (a máscara do valor e o recarregamento da tabela e dos saldos), o `CaixaController` e o login.
+
+Cada teste vem de um caso manual da planilha e usa as mesmas classes de equivalência dos testes unitários. Como o teste de sistema é o mais lento, ficaram só os fluxos principais e os dois limites do saldo. A tela é operada por um Page Object (`PaginaGerenciarCaixa`), com as asserções no teste, e todas as esperas são explícitas, sem `Thread.sleep`.
+
+| Teste | Caso manual | Classes | O que confere |
+|---|---|---|---|
+| `testR5_Suprimento` | LC01 | CE1, CE4, CE10, CE12, CE17, CE19 | suprimento de R$ 50 com observação aparece na tabela e deixa o saldo em 150 |
+| `testR4_SangriaIgualAoSaldo` | LC06 | CE8, CE13 (limite), CE16, CE19 | retirada de R$ 100 sem observação aparece como "Sangria de caixa", com -100, e deixa o saldo em 0 |
+| `testR4_SangriaUmCentavoAcimaDoSaldo` | LC05 | CE14 (limite) | retirada de R$ 100,01 mostra "Saldo insuficiente para realizar esta operação", nada é gravado e o saldo continua 100 |
+| `testR1_CaixaFechado` | LC14 | CE3 | com a tela aberta, o caixa é fechado (como em outra aba) e o suprimento mostra "Caixa fechado, não é possível realizar lançamento" (#56) |
+
+Para rodar, subir o banco, a aplicação e o Selenium, esperar a aplicação iniciar e rodar o teste:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d pdv-db selenium pdv-app
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml run --rm --no-deps pdv-app mvn test -Dtest=SuprimentoRetiradaE2EIT
+```
+
+Os 4 testes passam. O caixa de cada teste é criado direto no banco, porque a abertura de caixa já é testada no E2E do Daniel (seção 11), e é apagado no fim.
+
 ## 9. Resultado individual — Bernardo / RecebimentoService
 
 Resultado atual de `RecebimentoService`: 43 testes unitários verdes, 34/34 branches (100%), 7 testes de integração verdes, 2 E2E Selenium verdes, 98% de mutation score no PIT e SonarQube de 33 issues para 0. Defeitos #13, #14, #27, #102, #103 e #104 corrigidos.
@@ -325,13 +347,190 @@ O valor recebido e o saldo de cada parcela são arredondados em centavos antes d
 
 `receber` também recebe acréscimo e desconto, mas eles não entram nas classes de equivalência porque hoje não mudam nenhum resultado observável: só são gravados no recebimento (`setValor_acrescimo` e `setValor_desconto`). A quitação chama `parcelas.receber` com `0.00, 0.00` e o lançamento usa só `vlrecebido`. Também não há validação, então um desconto negativo é aceito. O único teste que passa valores diferentes de zero (`testReceberCartaoNaoConsultaCaixa`, com acréscimo 1,00 e desconto 3,00) confere que eles são gravados no recebimento e não alteram a quitação (`parcelas.receber(11, 40.00, 0.00, 0.00)`) nem o lançamento (40,00). Se a regra de acréscimo e desconto for implementada, eles passam a ter classes próprias (`>= 0` válido, negativo inválido).
 
-## 10. Resultado individual — Daniel / CaixaService
+## 10. Resultado individual — Gabriel / NotaFiscalItemService
+
+### 10.1. Melhora e ampliação dos testes unitários
+
+Para orientar a revisão de [NotaFiscalItemServiceTest](../src/test/java/net/originmobi/pdv/service/notafiscal/NotaFiscalItemServiceTest.java), foram formalizados os requisitos abaixo. Como o pdv não tem documento de requisitos, eles foram reconstruídos pela leitura do código e pelas expectativas adotadas para inserção, quantidade, preço e dados obrigatórios.
+
+Os requisitos se referem a `insere`, incluindo a validação privada `verificaRegraDeTributacao`. CT01 a CT46 correspondem aos testes e à [seção de técnica funcional](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.woij1eajj4bd). Os comentários `CTxx` no código ligam os testes à tabela.
+
+| Req. | O que a classe deve fazer | De onde veio | O que gerou |
+|---|---|---|---|
+| R1 | Só inserir produto existente. Se não existir, recusar informando o motivo | Busca do produto e validação existentes | CT01 |
+| R2 | Só inserir em nota existente. A inserção não cria uma nota | Finalidade da operação sobre uma nota previamente criada | CT02 |
+| R3 | A quantidade solicitada é inteira e maior que zero. A soma com a quantidade existente não pode ultrapassar 2.147.483.647; se ultrapassar, recusar sem alterar o item | Expectativa adotada para inclusão e limite do tipo `int` usado na quantidade | CT03 a CT09 |
+| R4 | Se o produto ainda não estiver listado, criar um item com o produto, a nota e a quantidade solicitados | Fluxo de inclusão existente | CT05, CT06, CT36 |
+| R5 | Se o produto já estiver listado, somar a quantidade solicitada e preservar o identificador do item | Fluxo de atualização existente | CT07 a CT09, CT37, CT38 |
+| R6 | O preço é obrigatório, finito e maior ou igual a zero. Recusar preço nulo, negativo, NaN ou infinito | Expectativa adotada de preço utilizável no cálculo; preço zero foi mantido como válido | CT10 a CT16 |
+| R7 | Usar o preço atual do produto e calcular o total do item como preço × quantidade resultante, inclusive ao somar a item existente | Cálculo existente, mantido como política para o trabalho | CT07, CT08, CT12, CT13, CT36 a CT39 |
+| R8 | O produto deve ter tributação associada | Validação existente e seleção da tributação | CT17 |
+| R9 | O NCM deve estar preenchido; recusar nulo, vazio ou só com espaços | Validação existente de presença do NCM e expectativa adotada para ausência | CT18 a CT20 |
+| R10 | A unidade deve estar preenchida; recusar nula, vazia ou só com espaços. Manter a unidade no item | Validação e cópia da unidade existentes | CT21 a CT23, CT39 |
+| R11 | O produto deve indicar substituição tributária como SIM ou NAO. Com SIM, exigir CEST preenchido; com NAO, CEST pode ficar vazio | Indicação do produto e validação condicional existentes; tratamento de ausência adotado no trabalho | CT06, CT24 a CT28 |
+| R12 | A regra tributária deve corresponder à UF do destinatário e ao tipo da nota na mesma entrada. Recusar lista nula, vazia ou sem correspondência. Havendo várias compatíveis, usar a última da lista | Seleção existente; política de última correspondência mantida | CT29 a CT35, CT43 a CT46 |
+| R13 | Calcular impostos, salvar o item com o imposto retornado e atualizar os totais, nessa ordem. Falha no cálculo impede gravação e totais; falha ao salvar preserva a causa e impede totais; falha nos totais é propagada | Coordenação e testes existentes; preservação da causa adotada para diagnóstico | CT39 a CT42 |
+
+As recusas de validação devem informar o motivo sem calcular impostos, salvar o item ou atualizar os totais. Em R9, R10 e R11, preenchido significa não nulo, não vazio e não composto só por espaços.
+
+Em 06/12/2026, os 24 testes originais passaram. A suíte ampliada apresentou 18 falhas antes das correções e passou com 46 testes depois delas: 23 casos novos, 2 ajustados e 21 reutilizados, consolidando um cenário duplicado. Foram corrigidas as validações de nota, quantidade, preço, campos fiscais e lista nula de regras, o estouro da soma e a preservação da causa ao falhar a gravação. Comando: `docker compose run --rm --no-deps pdv-app mvn -B -ntp test -Dtest=NotaFiscalItemServiceTest`.
+
+### 10.2. Técnica funcional
+
+Os casos foram projetados com classes de equivalência, valores-limite e duas tabelas de decisão: exigência de CEST e seleção tributária por UF e tipo da nota. Cada caso foi comparado à suíte da Entrega 1 para identificar o que reutilizar, ajustar ou acrescentar. As tabelas estão no documento compartilhado.
+
+Os limites são quantidade -1, 0, 1 e 2; preço -0,01, 0,00 e 0,01; e quantidade acumulada M − 1, M e M + 1, com M = 2.147.483.647. Casos de criação, soma, reprecificação e falhas das dependências também são ligados diretamente aos requisitos.
+
+Foram mantidas duas políticas existentes: usar o preço atual do produto em toda a linha (CT38) e selecionar a última regra compatível na lista, sem critério de data (CT35). NCM e CEST são verificados quanto à presença, e a unidade quanto ao preenchimento. Validação por catálogo fiscal e uma nova política de arredondamento ficam fora desta revisão.
+
+### 10.3. Técnica estrutural
+
+Em 06/12/2026, o relatório do JaCoCo para `NotaFiscalItemService` registrou 490/525 instruções cobertas (93%) e 58/58 branches (100%), atingindo a meta de pelo menos 80% de branches. `remove` e `buscaItensNota` permanecem sem testes neste conjunto, com 0% de instruções; os demais métodos ficaram com 100% de instruções.
+
+Comparação reproduzida em diretórios separados, executando as suítes `*ServiceTest` em cada versão:
+
+| Momento | Instruções cobertas | Branches cobertos |
+|---|---|---|
+| Entrega 1 (`fc0c852`) | 418/453 (92%) | 40/40 (100%) |
+| Entrega 2 (`20ad85f`) | 490/525 (93%) | 58/58 (100%) |
+
+### 10.4. Técnica baseada em defeitos
+
+Medição inicial em 06/12/2026 com PIT 1.15.8, para `NotaFiscalItemService` e `NotaFiscalItemServiceTest`. O [relatório preservado](../metricas/pit/NotaFiscalItemService/index.html) e os [detalhes das mutações](../metricas/pit/NotaFiscalItemService/net.originmobi.pdv.service.notafiscal/NotaFiscalItemService.java.html) registram:
+
+| Medida | Resultado |
+|---|---|
+| Cobertura de linhas | 84/94 (89%) |
+| Mutation Coverage | 41/48 (85%) |
+| Test Strength | 41/44 (93%) |
+
+Foram mortos 41 dos 48 mutantes, atingindo a meta de pelo menos 80% de escore de mutação. Dos sete restantes, quatro ficaram sem cobertura: três em `remove` e um em `buscaItensNota`. Os três sobreviventes removem o `println` no tratamento de falha de gravação (linha 122) ou substituem `aux + 1` por `aux - 1` na validação tributária (linhas 178 e 187). A impressão não é verificada pela suíte; nas duas contagens, o sinal muda, mas a decisão usa apenas `aux == 0`, preservando a distinção entre nenhuma regra e pelo menos uma regra. Todos os 48 mutantes foram mantidos no resultado.
+
+### 10.5. Testes de integração
+
+A suíte [NotaFiscalItemServiceIntegrationTest](../src/test/java/net/originmobi/pdv/service/notafiscal/NotaFiscalItemServiceIntegrationTest.java) verifica a colaboração de `NotaFiscalItemService` com os serviços de impostos e totais, os repositórios JPA e o MySQL. A estrutura segue os testes de integração de `RecebimentoService` e `VendaService`: contexto Spring real, dados próprios de cada teste e rollback ao final. Após as operações de sucesso, o contexto JPA é sincronizado e limpo, e os resultados são consultados no banco por JDBC.
+
+| Cenário | Verificação |
+|---|---|
+| Inserir um produto | Quantidade 2 a 25,00 gera item de 50,00, impostos persistidos e total da nota de 52,50 |
+| Somar e reprecificar | Acrescentar 2 às 2 unidades existentes, com preço atual de 12,00, mantém os identificadores do item e do imposto e gera total de produtos de 48,00 |
+| Inserir dois produtos | Itens de 50,00 e 30,00 permanecem separados; os totais agregam os dois itens |
+| Regra de outra UF | Recusa a inclusão e preserva as quantidades de itens/impostos e os totais |
+| Quantidade zero em nota com item | Recusa a inclusão e mantém o item, seus impostos e os totais persistidos |
+
+Os dados fiscais usados nos cálculos são ICMS 10%, PIS 2%, COFINS 3% e IPI 5%. A seleção dos cenários parte dos requisitos de inclusão, soma e atualização de totais, verificando resultados persistidos que os mocks dos testes unitários não demonstram.
+
+Execução isolada, a partir da raiz do repositório:
+
+```sh
+docker compose -p pdv-integration -f docker-compose.integration.yml run --build --rm tests
+```
+
+Esse Compose usa um MySQL sem porta publicada, rede própria e volume de compilação separado. O nome do schema continua `pdv`, pois as migrations o referenciam diretamente. Para encerrar os serviços de teste: `docker compose -p pdv-integration -f docker-compose.integration.yml down`.
+
+Resultado em 06/12/2026: 5 testes executados, 0 falhas, 0 erros e 0 ignorados, com `BUILD SUCCESS` em Java 8 ([registro da execução](../metricas/integracao/NotaFiscalItemService/resultado.txt)). A execução não exigiu alteração de código de produção.
+
+### 10.6. Medição histórica para as evidências do grupo
+
+Foram exportados dois snapshots separados do código: `fc0c852` (Entrega 1) e `20ad85f` (estado da Entrega 2 medido em 06/12/2026). As suítes `*ServiceTest` passaram com 118 e 190 testes, respectivamente. Os resumos de JaCoCo das cinco classes foram extraídos dos contadores dos relatórios nativos, mantendo links para cada classe.
+
+| Classe | Branches antes (`fc0c852`) | Branches depois (`20ad85f`) | PIT depois: mortos/total |
+|---|---|---|---|
+| CaixaService | 41/44 (93,2%) | 50/50 (100%) | 57/64 (89%) |
+| CaixaLancamentoService | 22/22 (100%) | 26/28 (92,9%) | 23/23 (100%) |
+| RecebimentoService | 32/34 (94,1%) | 34/34 (100%) | 42/43 (98%) |
+| VendaService | 27/38 (71,1%) | 36/36 (100%) | 56/60 (93%) |
+| NotaFiscalItemService | 40/40 (100%) | 58/58 (100%) | 41/48 (85%) |
+
+O PIT conjunto registrou 219/238 mutantes mortos (92%), oito sobreviventes e onze sem cobertura. A execução final usou uma thread e `timeoutConstant=20000` ms, com os mutadores padrão e sem exclusões adicionais. Não houve timeouts ou erros de execução. As cinco classes atingiram individualmente as duas metas. Os resultados representam os commits indicados; mudanças posteriores devem ser medidas novamente para a evidência final do grupo.
+
+### 10.7. Evidências e consolidação do relatório geral
+
+Os relatórios nativos estão em [JaCoCo antes](../metricas/jacoco/antes/index.html), [JaCoCo depois](../metricas/jacoco/depois/index.html) e [PIT depois](../metricas/pit/grupo-depois/index.html). O JaCoCo antes representa `fc0c852`; o depois foi atualizado em 07/12/2026 sobre `a482559`, conforme a seção 10.10. O PIT conjunto permanece no snapshot `20ad85f` da seção 10.6; o relatório individual de NotaFiscalItemService usa a revisão `4a29402`, conferida na seção 10.11. O filtro do relatório JaCoCo seleciona as cinco classes do grupo. As classes ficam em dois pacotes, com uma captura de resumo para cada um:
+
+| Página nativa para capturar | Captura PNG |
+|---|---|
+| [JaCoCo antes: quatro serviços](../metricas/jacoco/antes/net.originmobi.pdv.service/index.html) | [PNG](../metricas/jacoco/grupo-antes-servicos.png) |
+| [JaCoCo antes: itens de nota](../metricas/jacoco/antes/net.originmobi.pdv.service.notafiscal/index.html) | [PNG](../metricas/jacoco/grupo-antes-notafiscal.png) |
+| [JaCoCo depois: quatro serviços](../metricas/jacoco/depois/net.originmobi.pdv.service/index.html) | [PNG](../metricas/jacoco/grupo-depois-servicos.png) |
+| [JaCoCo depois: itens de nota](../metricas/jacoco/depois/net.originmobi.pdv.service.notafiscal/index.html) | [PNG](../metricas/jacoco/grupo-depois-notafiscal.png) |
+| [PIT depois: quatro serviços (snapshot 20ad85f)](../metricas/pit/grupo-depois/net.originmobi.pdv.service/index.html) | [PNG](../metricas/pit/escore-de-mutacao-depois-servicos.png) |
+| [PIT depois: itens de nota (revisão 4a29402)](../metricas/pit/NotaFiscalItemService-depois/net.originmobi.pdv.service.notafiscal/index.html) | [PNG](../metricas/pit/escore-de-mutacao-depois-notafiscal.png) |
+
+A [captura PIT antes](../metricas/pit/escore-de-mutacao-antes.png) já reúne as cinco classes, em dois pacotes. As capturas da tabela foram obtidas no navegador a partir dos HTMLs nativos. As duas capturas JaCoCo depois foram atualizadas sobre `a482559`; as capturas antes mantêm `fc0c852`, e o PIT mantém `20ad85f` para os quatro serviços e `4a29402` para os itens de nota.
+
+Para a consolidação da parte de Gabriel, usar as seções 10.1–10.6: requisitos e decisões, os CT01–CT46 e os três testes adicionais de remoção, além das medições posteriores à refatoração da seção 10.8 (49 testes unitários, 52/52 branches e PIT de 42/43) e cinco testes de integração aprovados. As seções 4.4.2–4.4.4 do relatório de inspeção estão preenchidas com a análise dos apontamentos, os problemas não apontados pelo SonarQube e os resultados após as correções. O registro de defeitos confirmados em issues continua como próxima etapa. O E2E PR01 está registrado na seção 10.9. O relatório geral deve resumir esses resultados e apontar para os documentos detalhados. Esta branch contém os artefatos em andamento; a entrega final deve incorporar os resultados na branch principal.
+
+### 10.8. Correções da inspeção
+
+No commit `4a29402`, as cinco dependências de `NotaFiscalItemService` passaram a vir pelo construtor. Os acessos repetidos a Optional foram substituídos por `orElseThrow` e variáveis locais. Foram usadas exceções específicas, preservando as mensagens existentes e a causa das falhas de persistência, e SLF4J substituiu as impressões no console. A busca do item, a soma com detecção de overflow e a seleção tributária foram separadas em métodos menores. A validação tributária deixou de contar regras em dois laços e passou a verificar a presença do tipo esperado.
+
+Os CT01–CT46 foram mantidos. Três testes de regressão foram acrescentados para `remove`: exclusão seguida de atualização dos totais, preservação da causa quando a exclusão falha e mensagem para nota inexistente. A política de preço atual sobre toda a linha e a última regra compatível permanecem.
+
+| Verificação após a refatoração | Resultado |
+|---|---|
+| Testes unitários de NotaFiscalItemService | 49 aprovados |
+| Regressão `*ServiceTest` | 193 aprovados |
+| Integração de itens de nota fiscal | 5 aprovados |
+| Execução conjunta | 198 testes, 0 falhas, 0 erros e 0 ignorados |
+| JaCoCo da classe (execução conjunta) | 52/52 branches (100%); 410/415 instruções; 87/88 linhas |
+| PIT da classe | 42/43 mortos (98%); Test Strength 42/42 (100%) |
+
+O [PIT após a refatoração](../metricas/pit/NotaFiscalItemService-depois/index.html) tem um mutante `NO_COVERAGE` em `buscaItensNota`, sem sobreviventes. Os [registros dos testes](../metricas/sonar/NotaFiscalItemService/verificacao-depois/) preservam a execução. As medições históricas da seção 10.6 representam `20ad85f`. A medição JaCoCo atualizada, após as alterações incorporadas à master, está na seção 10.10.
+
+A captura final do Sonar, conferida por Gabriel e recuperada da seção 4.4.4 do relatório de inspeção, mostra zero issues e esforço zero para NotaFiscalItemService. A análise e os resultados estão documentados nas seções 4.4.2–4.4.4 do [relatório de inspeção](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.1yxrv4kn09x2).
+
+A análise Sonar da revisão `4a29402` foi submetida em 06/12/2026 com `ANALYSIS SUCCESSFUL` e `BUILD SUCCESS` ([registro](../metricas/sonar/NotaFiscalItemService/analise-depois.txt)). A [captura depois](../metricas/sonar/NotaFiscalItemService/NotaFiscalItemService-depois.png) registra zero issues e esforço zero no filtro da classe. A captura de resumo atual do JaCoCo está em [grupo-depois-notafiscal.png](../metricas/jacoco/grupo-depois-notafiscal.png), com os dados da seção 10.10. A captura [PIT após a refatoração](../metricas/pit/escore-de-mutacao-depois-notafiscal.png) permanece associada à revisão `4a29402`.
+
+### 10.9. Testes de sistema (E2E)
+
+O teste [ProdutoCadastroEdicaoE2EIT](../src/test/java/net/originmobi/pdv/e2e/ProdutoCadastroEdicaoE2EIT.java) automatiza o PR01, "Cadastrar produto com dados válidos", da [planilha de testes manuais](https://docs.google.com/spreadsheets/d/1Cty37931EZiXMWSM4s3-YRMZzpC-lXd195lgLeqfwbk/edit#gid=120260712). A funcionalidade é cadastro de produtos, separada dos testes de unidade e integração de `NotaFiscalItemService`.
+
+O Selenium faz login, abre Produtos → Novo, preenche os dados do PR01 (custo 5,00; venda 10,00), salva, pesquisa pela descrição única e reabre pelo lápis da lista. O teste confere a mensagem, o código e os campos reabertos, além de consultar o MySQL por JDBC para verificar os valores persistidos e a ausência de duplicação. Fornecedor, categoria e grupo são selecionados entre as opções existentes e seus códigos são comparados na tela e no banco. CEST, tributação, modalidade ICMS e validade permanecem vazios.
+
+A estrutura segue os E2E de CaixaService e CaixaLancamentoService: JUnit 4, `RemoteWebDriver`, esperas explícitas e um Page Object (`PaginaProduto`) para localizar campos e operar a tela. As asserções ficam no método de teste. A descrição única permite remover somente o produto criado e seu estoque ao final, inclusive quando uma asserção falha. Os dados de negócio são cadastrados pela interface; o JDBC serve para conferência e limpeza.
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d pdv-app selenium
+# Aguardar "Started PdvApplication" nos logs do pdv-app antes de executar:
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml run --rm --no-deps pdv-app mvn -B -ntp test -Dtest=ProdutoCadastroEdicaoE2EIT
+```
+
+Resultado em 07/12/2026: um teste executado, zero falhas, erros e ignorados, com `BUILD SUCCESS` em Java 8 e Chrome remoto. O fluxo passou sem correções de produção. A consulta após a limpeza confirmou zero produtos com a descrição de teste. Evidências: [registro JUnit](../metricas/e2e/produtos/resultado-PR01.txt), [produto na lista](../metricas/e2e/produtos/PR01-lista.png) e [formulário reaberto](../metricas/e2e/produtos/PR01-formulario-reaberto.png).
+
+Nas próximas execuções, as capturas ficam em `target/e2e-evidencias/produtos/`, dentro do volume `target` do Docker. Para exportar ao repositório, usar `docker compose cp pdv-app:/app/target/e2e-evidencias/produtos/. metricas/e2e/produtos/`.
+
+### 10.10. Atualização das evidências JaCoCo
+
+Em 07/12/2026, o JaCoCo foi executado sobre `a482559` (master com o PR #135 incorporado), com as suítes `*ServiceTest` e `*ServiceIntegrationTest`: 236 testes aprovados, zero falhas, erros e ignorados, com `BUILD SUCCESS`. O ambiente usa Java 8 e MySQL isolado do banco da aplicação. O relatório nativo exibe somente as cinco classes do grupo.
+
+| Classe | Instruções cobertas | Branches cobertos |
+|---|---|---|
+| CaixaService | 367/397 | 52/52 (100%) |
+| CaixaLancamentoService | 132/132 | 20/20 (100%) |
+| RecebimentoService | 485/485 | 34/34 (100%) |
+| VendaService | 573/598 | 40/40 (100%) |
+| NotaFiscalItemService | 410/415 | 52/52 (100%) |
+
+Os [HTMLs depois](../metricas/jacoco/depois/index.html), [dados da execução](../metricas/jacoco/depois/execucao-atual.txt) e as capturas de resumo dos [quatro serviços](../metricas/jacoco/grupo-depois-servicos.png) e de [NotaFiscalItemService](../metricas/jacoco/grupo-depois-notafiscal.png) representam esta mesma medição. As capturas de resumo dos pacotes mantêm o mesmo formato para as cinco classes do grupo. A evidência antes continua em `fc0c852`, e a tabela da seção 10.6 preserva a medição histórica `20ad85f`.
+
+A reprodução usa `clean test '-Dmaven.clean.failOnError=false' '-Dtest=*ServiceTest,*ServiceIntegrationTest'`. Apenas o relatório recebe o filtro das cinco classes; o agente mantém a instrumentação normal. Os E2E e `PdvApplicationTests` ficam fora desta execução. O filtro e os heaps limitados foram aplicados em um POM temporário, sem alteração do `pom.xml` do projeto. O PIT não foi reexecutado nesta atualização.
+
+### 10.11. Conferência do PIT e evidência final do Sonar
+
+Em 07/12/2026, o relatório individual PIT da revisão `4a29402` foi comparado ao estado atual do repositório. O código de NotaFiscalItemService, sua suíte unitária e o `pom.xml` têm os mesmos objetos Git nos dois estados. Foi reaproveitada a medição existente, sem nova execução: 42/43 mutantes mortos (98%), Test Strength 42/42 (100%) e 87/88 linhas (99%), com um mutante sem cobertura em `buscaItensNota` e nenhum sobrevivente. A [conferência dos arquivos](../metricas/pit/NotaFiscalItemService-depois/verificacao-atual.txt) registra os hashes.
+
+O [relatório individual depois](../metricas/pit/NotaFiscalItemService-depois/index.html) e a captura [escore-de-mutacao-depois-notafiscal.png](../metricas/pit/escore-de-mutacao-depois-notafiscal.png) representam esse resultado. A captura anterior de 41/48 foi substituída; a medição histórica continua descrita nas seções 10.4 e 10.6. O PIT conjunto das cinco classes permanece associado ao snapshot `20ad85f`.
+
+A [captura final do Sonar](../metricas/sonar/NotaFiscalItemService/NotaFiscalItemService-depois.png) foi copiada da Figura 9 da seção 4.4.4 do relatório de inspeção, sem alterações no documento. Ela mostra 0 issues e 0 effort com o arquivo NotaFiscalItemService selecionado. A evidência corresponde à classe, e não ao projeto inteiro.
+
+## 11. Resultado individual — Daniel / CaixaService
 
 Resultado atual de `CaixaService`: 45 testes unitários verdes (28 na Entrega 1), 52/52 branches (100%), 89% de mutation score no PIT, 8 testes de integração e 2 E2E verdes, e SonarQube de 22 issues para 1. Defeitos #21, #22, #23, #84, #125 e #126 corrigidos.
 
 Testes: [unitários](../src/test/java/net/originmobi/pdv/service/CaixaServiceTest.java), [integração](../src/test/java/net/originmobi/pdv/service/CaixaServiceIntegrationTest.java) e [E2E](../src/test/java/net/originmobi/pdv/e2e/CaixaAberturaFechamentoE2EIT.java). Técnica funcional na [seção 4.1 do Relatório Geral](https://docs.google.com/document/d/1g6ThHrFp_ZEq-zdRC6SmPyf9lSO61XXI3qR9TqQM0Ts/edit?tab=t.rhs25j12ut68). Issues do SonarQube em [CaixaService-issues.md](../metricas/sonar/CaixaService/CaixaService-issues.md).
 
-### 10.1. Técnicas estrutural e baseada em defeitos
+### 11.1. Técnicas estrutural e baseada em defeitos
 
 Branches do JaCoCo (todas-arestas) e Mutation Coverage do PIT, com os mutadores padrão e sem tirar nenhum mutante da conta.
 
@@ -343,7 +542,7 @@ Branches do JaCoCo (todas-arestas) e Mutation Coverage do PIT, com os mutadores 
 
 Os branches passaram de 44 para 52 com as validações da correção dos defeitos #22, #23, #84 e #125. Nenhum mutante sobrevive: os 7 não mortos são `NO_COVERAGE`, em métodos que só repassam a chamada ao repository (`listaTodos`, `busca`, `caixaAberto` etc.) e que nenhum teste unitário chama. Com mock, esse teste só conferiria o próprio mock.
 
-### 10.2. Integração e sistema
+### 11.2. Integração e sistema
 
 O teste de integração usa o MySQL do Docker para o que o mock não alcança: o trigger que atualiza o saldo do caixa a cada lançamento, a consulta real de caixa aberto e a senha conferida pelo BCrypt contra o hash do banco. O E2E abre um caixa com R$ 100,00 pela tela, fecha pelo modal de senha e confere a tela e o banco; o segundo teste confere que senha errada não fecha o caixa.
 

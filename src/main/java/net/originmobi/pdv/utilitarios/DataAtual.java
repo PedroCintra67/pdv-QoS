@@ -2,6 +2,8 @@ package net.originmobi.pdv.utilitarios;
 
 import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.Date;
 
@@ -34,6 +36,14 @@ public class DataAtual {
 	public Timestamp dataAtualTimeStamp() {
 		Timestamp dataAtual = new Timestamp(System.currentTimeMillis());
 		return dataAtual;
+	}
+
+	public static Timestamp instanteSql(Instant instante) {
+		return Timestamp.from(instante);
+	}
+
+	public static java.sql.Date vencimentoSql(LocalDate vencimento) {
+		return java.sql.Date.valueOf(vencimento);
 	}
 
 }

@@ -1,0 +1,29 @@
+services:
+  pdv-db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: pdv
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  tests:
+    build: .
+    working_dir: /app
+    volumes:
+      - .:/app
+      - m2:/root/.m2
+      - integration-target:/app/target
+    depends_on:
+      pdv-db:
+        condition: service_healthy
+    command: ["mvn", "-B", "-ntp", "test", "-Dtest=NotaFiscalItemServiceIntegrationTest"]
+
+volumes:
+  m2:
+    external: true
+    name: pdv-qos_m2
+  integration-target:
