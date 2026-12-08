@@ -8,6 +8,7 @@ Prints: [antes](CaixaService-antes.png), [depois](CaixaService-depois.png).
 |---|---|---|
 | Issues | 22 | 1 |
 | Esforço | 3h56min | 15min |
+| Bug / Vulnerability / Code Smell | 2 / 0 / 20 | 0 / 0 / 1 |
 | Segurança / Confiabilidade / Manutenibilidade | 0 / 6 / 20 | 0 / 0 / 1 |
 | Severidade alta / média / baixa / info | 1 / 17 / 2 / 2 | 0 / 0 / 0 / 1 |
 
